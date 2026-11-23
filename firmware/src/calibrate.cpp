@@ -3,17 +3,17 @@
 // degree, saved in flash. From here on joints are driven by angle instead of
 // raw pulses.
 //
-// Reference pose (every joint at its centre) = standing: hips level with the
-// leg straight down, upper legs 58 deg back, knees bent 107 deg. Angles:
-// hip 0 = straight down, femur 0 = vertical (negative = back), knee 0 =
-// straight (positive = bent).
+// Reference pose (every joint at its centre): hips with the leg straight down,
+// upper legs vertical, knees at a right angle. Angles: hip 0 = straight down,
+// femur 0 = vertical (negative = back), knee 0 = straight (positive = bent).
+// Standing is femur -58, knee 107.
 //
 // Commands:
 //   j <0-11>  select a joint             a        select all joints
 //   h         selection to standing      z        selection to rest
 //   g <deg>   selection to a joint angle
 //             (h, z and g move slowly; the first one after power-up switches
-//             the servos on one by one)
+//             the servos on one by one in the rest pose, then moves them)
 //   + / -     nudge the centre by 1      ++ / --  by 10
 //   k <deg>   mark "this joint is really at <deg> now". Two marks at least
 //             30 deg apart set the direction, ticks per degree and centre from
@@ -70,14 +70,25 @@ void outputsOff() {
     on[j] = false;
 }
 
-// Moves a joint slowly to deg. A joint that is off has no known position, so it
-// is switched on straight at deg; one at a time, so 12 servos starting together
-// don't trip the power supply.
+// Where a joint that is off gets switched on. It has no known position, so use
+// the rest pose: close to how the robot lies when limp, so the joint barely
+// jumps. If the rest pose is outside the joint's pulse range, use deg instead.
+float switchOnAngle(int j, float deg) {
+  float rest = REST_ANGLE[j % 3];
+  float ticks = angleToTicks(cal[j], j, rest);
+  if (ticks < PWM_MIN || ticks > PWM_MAX)
+    return deg;
+  return rest;
+}
+
+// Moves a joint slowly to deg. A joint that is off is switched on first (see
+// switchOnAngle()), one at a time so 12 servos starting together don't trip
+// the power supply; loop() then moves it to deg at MOVE_DEG_PER_S.
 void moveTo(int j, float deg) {
   target[j] = deg;
   if (on[j])
     return;
-  angle[j] = deg;
+  angle[j] = switchOnAngle(j, deg);
   drive(j);
   delay(40);
 }
@@ -190,7 +201,7 @@ void handle(String line) {
   } else if (line == "a") {
     selected = -1;
   } else if (line == "h") {
-    forSelection([](int j) { moveTo(j, refAngle(j)); });
+    forSelection([](int j) { moveTo(j, STAND_ANGLE[j % 3]); });
   } else if (line == "z") {
     forSelection([](int j) { moveTo(j, REST_ANGLE[j % 3]); });
   } else if (cmd == 'g') {
@@ -205,10 +216,12 @@ void handle(String line) {
     ServoCal &c = cal[selected];
     c.center =
         constrain(c.center + (cmd == '+' ? step : -step), PWM_MIN, PWM_MAX);
-    if (!on[selected])
-      angle[selected] = target[selected] = refAngle(selected);
-    // The joint moves with its centre, so you can line it up by eye.
-    drive(selected);
+    // The joint moves with its centre, so you can line it up by eye. A joint
+    // that is off is switched on and moves slowly to the reference pose.
+    if (on[selected])
+      drive(selected);
+    else
+      moveTo(selected, refAngle(selected));
     dirty = true;
   } else if (cmd == 'k') {
     if (!needOne("mark its angle"))

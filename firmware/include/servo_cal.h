@@ -8,7 +8,8 @@
 #include "robot_config.h"
 
 // Bump when ServoCal changes, so old flash data is ignored.
-constexpr uint32_t CAL_VERSION = 1;
+// 2: centres are at the hip 0 / femur 0 / knee 90 pose, no longer standing.
+constexpr uint32_t CAL_VERSION = 2;
 
 // Loads the saved table into cal; falls back to DEFAULT_CAL. Returns true if
 // flash had one.

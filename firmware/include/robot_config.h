@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 // ---- Wiring (ESP32-S3 WROOM camera board) -----------------------------------
 #ifndef SDA_PIN
 #define SDA_PIN 21
@@ -21,8 +23,9 @@ constexpr int SERVO_COUNT = 12;
 constexpr int PCA_CHANNELS = 16;
 
 // Pulse values are in PCA9685 ticks: 4096 per 20 ms frame, so 1 tick = 4.88 us.
-// Our MG996Rs run quietly down to PWM_MIN.
-constexpr uint16_t PWM_MIN = 100;    // ~0.49 ms
+// Lowered from 100 (~0.49 ms) while we find where the new servos really reach
+// their end stop; set it just inside that once measured.
+constexpr uint16_t PWM_MIN = 50;     // ~0.24 ms
 constexpr uint16_t PWM_MAX = 600;    // ~2.93 ms
 constexpr uint16_t PWM_CENTER = 306; // ~1.49 ms, nominal servo centre
 
@@ -41,35 +44,37 @@ constexpr const char *SERVO_NAMES[SERVO_COUNT] = {
 };
 
 // ---- Servo calibration (step 3) ---------------------------------------------
-// Reference pose = standing pose: hips level with the leg straight down, upper
-// legs 58 deg back, knees bent 107 deg (the leg IK at ~148 mm hip -> foot
-// centre; the measured Kubina legs give -55/106 there). A joint's centre pulse
-// puts it in this pose, so these values stay fixed: the calibration table is
-// relative to them. Joint angles use the IK convention: hip 0 = leg straight
-// down, femur 0 = vertical (negative = back), knee 0 = straight (positive =
-// bent).
-constexpr float REF_ANGLE[3] = {0.0f, -58.0f, 107.0f}; // hip, femur, knee (deg)
+// Reference pose: hips with the leg straight down, upper legs vertical, knees
+// bent at a right angle. Each of these is easy to check by eye or with a set
+// square. A joint's centre pulse puts it in this pose, so these values stay
+// fixed: the calibration table is relative to them. Joint angles use the IK
+// convention: hip 0 = leg straight down, femur 0 = vertical (negative = back),
+// knee 0 = straight (positive = bent).
+constexpr float REF_ANGLE[3] = {0.0f, 0.0f, 90.0f}; // hip, femur, knee (deg)
+// Standing pose: upper legs 58 deg back, knees bent 107 deg (the leg IK at
+// ~148 mm hip -> foot centre; the measured Kubina legs give -55/106 there).
+constexpr float STAND_ANGLE[3] = {0.0f, -58.0f, 107.0f};
 // Rest pose: body lowered to the minimum height (99 mm hip -> foot centre, as
 // Leika's rest state).
 constexpr float REST_ANGLE[3] = {0.0f, -76.0f, 136.0f};
 // Joint speed for pose changes, so the body doesn't drop.
-constexpr float MOVE_DEG_PER_S = 60.0f;
+constexpr float MOVE_DEG_PER_S = 40.0f;
 
 struct ServoCal {
   uint8_t channel;   // PCA9685 output
-  uint16_t center;   // pulse (ticks) at the reference (standing) pose
+  uint16_t center;   // pulse (ticks) at the reference pose
   int8_t dir;        // +1: a bigger angle needs a bigger pulse, -1: smaller
   float ticksPerDeg; // ~2.2 for MG996R at 50 Hz
 };
 
-// Standing pose measured by hand with servo_tool, then directions and scales
-// checked on the robot with the calibrate step (2026-11-13). A table saved to
-// flash overrides this one.
+// Reference pose measured by hand with servo_tool (2026-11-19, after the RR
+// knee servo was replaced). Directions and scales from the earlier calibration
+// (2026-11-13). A table saved to flash overrides this one.
 constexpr ServoCal DEFAULT_CAL[SERVO_COUNT] = {
-    {0, 306, 1, 2.2f},  {1, 180, 1, 2.2f},   {2, 420, 1, 2.2f},   // FL
-    {3, 470, -1, 2.2f}, {4, 435, -1, 2.2f},  {5, 163, -1, 2.2f},  // FR
-    {6, 295, -1, 2.2f}, {7, 190, 1, 2.2f},   {8, 426, 1, 2.2f},   // RL
-    {9, 310, 1, 2.2f},  {10, 490, -1, 2.2f}, {11, 179, -1, 2.2f}, // RR
+    {0, 306, 1, 2.2f},  {1, 300, 1, 2.2f},   {2, 390, 1, 2.2f},   // FL
+    {3, 465, -1, 2.2f}, {4, 340, -1, 2.2f},  {5, 205, -1, 2.2f},  // FR
+    {6, 325, -1, 2.2f}, {7, 335, 1, 2.2f},   {8, 390, 1, 2.2f},   // RL
+    {9, 345, 1, 2.2f},  {10, 280, -1, 2.2f}, {11, 225, -1, 2.2f}, // RR
 };
 
 // ---- Leg geometry (Kubina's SpotMicroESP32 + robjk shoulders, metres) -------

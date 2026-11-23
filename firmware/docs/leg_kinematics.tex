@@ -1,0 +1,748 @@
+% Leg kinematics of the ARC SpotMicro: how a foot position becomes servo
+% pulses. Matches firmware/include/leg_kinematics.h and firmware/src/leg_ik.cpp.
+%
+% Build: pdflatex leg_kinematics.tex   (or: tectonic leg_kinematics.tex)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{angles,quotes,arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage[most]{tcolorbox}
+\usepackage{float}
+
+% Shaded boxes for the reasons behind each step and for sanity checks.
+\newtcolorbox{why}{colback=blue!4, colframe=blue!50!black, boxrule=0.5pt,
+  sharp corners, left=6pt, right=6pt, top=3pt, bottom=3pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}},
+  title={Why?}, fonttitle=\bfseries\small, coltitle=white}
+\newtcolorbox{sanity}{colback=green!5, colframe=green!40!black,
+  boxrule=0.5pt, sharp corners, left=6pt, right=6pt, top=3pt, bottom=3pt,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}},
+  title={Check}, fonttitle=\bfseries\small, coltitle=white}
+
+\definecolor{hipc}{HTML}{1F77B4}
+\definecolor{femurc}{HTML}{D62728}
+\definecolor{kneec}{HTML}{2CA02C}
+\definecolor{reachc}{HTML}{7F7F7F}
+
+\newcommand{\cx}{c}        % coxa
+\newcommand{\off}{o}       % coxa offset
+\newcommand{\fe}{F}        % femur length
+\newcommand{\ti}{T}        % tibia length
+\newcommand{\thip}{\theta_{\mathrm{hip}}}
+\newcommand{\tfem}{\theta_{\mathrm{femur}}}
+\newcommand{\tkn}{\theta_{\mathrm{knee}}}
+
+\title{Leg Kinematics of the ARC SpotMicro}
+\author{ARC Robotics Club}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Each of the robot's four legs has three joints: the \emph{hip} tilts the
+leg sideways, the \emph{femur} swings the upper leg forward and back, and
+the \emph{knee} bends the lower leg. \emph{Inverse kinematics} (IK) answers
+the question the walking code keeps asking: \emph{which three joint angles
+put the foot at this point?} This document derives the IK used in the
+firmware (\texttt{include/leg\_kinematics.h}), its reverse (forward
+kinematics), and how the angles become servo pulses.
+\end{abstract}
+
+% -----------------------------------------------------------------------------
+\section{From a foot position to the servos}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners, align=center, minimum height=1.1cm,
+              text width=2.1cm, fill=gray!8},
+  arr/.style={-{Stealth[length=2.5mm]}, thick}]
+  \node[box] (pos) {Foot position\\ \small (mm, leg frame)};
+  \node[box, right=1.25cm of pos] (ik) {Inverse\\kinematics};
+  \node[box, right=1.25cm of ik] (cal) {Calibration\\ \small (per joint)};
+  \node[box, right=1.25cm of cal] (pca) {PCA9685\\ \small $\to$ 3 servos};
+  \draw[arr] (pos) -- (ik);
+  \draw[arr] (ik) -- node[above]{\small angles} (cal);
+  \draw[arr] (cal) -- node[above]{\small pulses} (pca);
+\end{tikzpicture}
+\caption{The chain from a foot position to the servos. This document covers
+the middle two boxes.}
+\end{figure}
+
+The walking code thinks in foot positions: ``put the front-left foot 30\,mm
+forward and 20\,mm up''. The servos only understand pulse widths. Inverse
+kinematics converts the position into three joint angles, and the
+calibration table from step~3 converts each angle into a pulse.
+
+\begin{why}
+Why not command the joint angles directly? Because what matters for
+walking is where the \emph{feet} are: on the ground, a fixed distance
+apart, moving in straight lines. Even a simple move like ``slide the foot
+forward at the same height'' needs the femur and the knee to change
+together, by different, non-obvious amounts (see the graphs in
+Section~\ref{sec:graphs}). IK does that bookkeeping, so the gait code can
+think in millimetres.
+\end{why}
+
+% -----------------------------------------------------------------------------
+\section{Trigonometry you need (a refresher)}
+\label{sec:trig}
+
+If the maths is fresh in your mind, skip to Section~\ref{sec:frames}.
+Everything in this document uses only the five ideas below.
+
+\subsection{Degrees and radians}
+
+A full turn is $360^\circ$, or $2\pi$ \emph{radians}, so
+$180^\circ = \pi$\,rad and 1\,rad $\approx 57.3^\circ$. C++'s
+\texttt{sinf}, \texttt{cosf} and \texttt{atan2f} work in radians; the
+firmware converts to degrees at the very end
+(\texttt{DEG\_PER\_RAD} $= 180/\pi$). This document uses degrees.
+
+\subsection{Right triangles: sine, cosine and Pythagoras}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.1, font=\small]
+  \coordinate (O) at (0,0); \coordinate (X) at (4,0); \coordinate (Y) at (4,2.4);
+  \draw[very thick] (O) -- node[below]{adjacent $a$} (X)
+                        -- node[right]{opposite $b$} (Y)
+                        -- node[above left]{hypotenuse $\ell$} (O);
+  \pic[draw, angle radius=7] {right angle = O--X--Y};
+  \pic[draw, "$\theta$", angle radius=22, angle eccentricity=1.35]
+      {angle = X--O--Y};
+\end{tikzpicture}
+\hspace{1.2cm}
+\begin{tabular}[b]{rccc}
+\toprule
+$\theta$ & $0^\circ$ & $30^\circ$ & $60^\circ$ \\
+\midrule
+$\sin\theta$ & 0 & 0.5 & 0.866 \\
+$\cos\theta$ & 1 & 0.866 & 0.5 \\
+\bottomrule
+\end{tabular}
+\caption{A right triangle, and a few values to sanity-check against.}
+\end{figure}
+
+In a triangle with a right angle, for the angle $\theta$:
+\[
+  \sin\theta = \frac{\text{opposite}}{\text{hypotenuse}} = \frac{b}{\ell},
+  \qquad
+  \cos\theta = \frac{\text{adjacent}}{\text{hypotenuse}} = \frac{a}{\ell},
+  \qquad
+  \tan\theta = \frac{b}{a},
+\]
+(``SOH CAH TOA''), and Pythagoras links the three sides:
+$a^2 + b^2 = \ell^2$.
+
+The way to read this on the robot: \emph{a link of length $\ell$, tilted
+by $\theta$ from a reference line, reaches $\ell\cos\theta$ along that line
+and $\ell\sin\theta$ across it.} That one fact is all of forward
+kinematics. The femur, $\fe = 111$\,mm long and tilted $\tfem$ from
+vertical, puts the knee $\fe\cos\tfem$ below the femur axis and
+$\fe\sin\tfem$ in front of it.
+
+\subsection{Getting an angle back: atan2}
+
+Forward kinematics goes from angles to lengths. IK goes the other way: it
+knows lengths and needs the angle. Since $\tan\theta = b/a$, the obvious
+answer is $\theta = \arctan(b/a)$, but that has two problems:
+\begin{itemize}
+  \item it divides by $a$, which fails when $a = 0$;
+  \item it loses the signs: $\frac{-3}{-4} = \frac{3}{4}$, so a foot
+        behind-and-up and one in-front-and-down give the same answer.
+\end{itemize}
+$\operatorname{atan2}(b, a)$ takes the two lengths \emph{separately}, so it
+never divides by zero, knows which way each one points, and returns the
+full range $-180^\circ$ to $180^\circ$.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.026, >=Stealth, font=\small]
+  \coordinate (O) at (0,0); \coordinate (D) at (0,-150);
+  \coordinate (P) at (75,-130); \coordinate (Q) at (-75,-130);
+  \draw[dotted, thick] (O) -- (D) node[below]{along: straight down};
+  \draw[->, thick] (O) -- (P) node[below right]{across $75$, along $130$};
+  \draw[->, thick, gray] (O) -- (Q) node[below left]{across $-75$, along $130$};
+  \fill (O) circle (3);
+  \pic[draw, ->, "$+30^\circ$", angle radius=75, angle eccentricity=1.4]
+      {angle = D--O--P};
+  \pic[draw, gray, <-, "$-30^\circ$", angle radius=75, angle eccentricity=1.4]
+      {angle = Q--O--D};
+  \node[above] at (O) {start};
+\end{tikzpicture}
+\caption{$\operatorname{atan2}(\text{across}, \text{along})$ is the angle
+you turn from the ``along'' direction towards the ``across'' one. Here
+``along'' is straight down and ``across'' is forward:
+$\operatorname{atan2}(75, 130) = 30^\circ$ forward, and
+$\operatorname{atan2}(-75, 130) = -30^\circ$, i.e.\ behind. Plain
+$\arctan$ could not tell the second from a foot $75$ behind and $130$
+\emph{up}, since both give the ratio $-75/130$.}
+\end{figure}
+
+\textbf{How to read $\operatorname{atan2}(\text{across}, \text{along})$:}
+the angle you turn from the \emph{along} direction towards the
+\emph{across} direction. In this document ``along'' is usually straight
+down, so $\operatorname{atan2}(f, h)$ is simply ``how far forward of
+straight down the foot is''.
+
+\subsection{Any triangle: the law of cosines}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=1.15, font=\small]
+  \coordinate (A) at (0,0); \coordinate (C) at (2.0,2.2); \coordinate (B) at (5,0);
+  \coordinate (E) at ($(C)!-0.75!(A)$);
+  \draw[very thick] (A) -- node[above left]{$a$} (C)
+                        -- node[above right]{$b$} (B)
+                        -- node[below]{$c$} (A);
+  \draw[dotted, thick] (C) -- (E);
+  \pic[draw, "$C$", angle radius=14, angle eccentricity=1.6] {angle = A--C--B};
+  \pic[draw, ->, "$180^\circ - C$", angle radius=30, angle eccentricity=1.25,
+       pic text options={right}]
+      {angle = B--C--E};
+\end{tikzpicture}
+\caption{Law of cosines. The dotted line continues side $a$; the angle
+between it and $b$ is how far the corner is \emph{bent} away from
+straight, $180^\circ - C$. The knee angle is measured like this.}
+\end{figure}
+
+For any triangle with sides $a$, $b$, $c$, where $C$ is the angle
+opposite $c$:
+\[
+  c^2 = a^2 + b^2 - 2ab\cos C
+  \qquad\Longleftrightarrow\qquad
+  \cos C = \frac{a^2 + b^2 - c^2}{2ab}.
+\]
+With $C = 90^\circ$, $\cos C = 0$ and this is Pythagoras: the law of
+cosines is Pythagoras with a correction for corners that aren't square.
+The point for us: \emph{if you know all three sides of a triangle, you can
+work out its angles}. The leg's femur, tibia and the line from the femur
+axis to the foot form exactly such a triangle.
+
+One twist: the knee angle is the \emph{bend} away from straight,
+$180^\circ - C$, not the corner angle $C$ itself. Since
+$\cos(180^\circ - C) = -\cos C$, the minus sign in the formula becomes a
+plus.
+
+\subsection{Adding and subtracting angles}
+
+Angles measured from the same reference line add and subtract like
+distances around a circle: turn $30^\circ$, then $20^\circ$ more, and you
+are at $50^\circ$. The IK uses this three times: the hip angle is
+``direction to the foot minus direction it would have anyway''
+($\varphi - \varphi_0$), the femur angle is ``aim at the foot, then turn
+back'' ($\alpha - \beta$), and the tibia points at $\tfem + \tkn$.
+
+% -----------------------------------------------------------------------------
+\section{Frames, dimensions and angles}
+\label{sec:frames}
+
+\subsection{The leg frame}
+
+Every leg uses the \emph{same} frame, in millimetres:
+\begin{itemize}
+  \item \textbf{forward} $f$: towards the robot's front;
+  \item \textbf{outward} $w$: away from the body (to the left for the left
+        legs, to the right for the right legs);
+  \item \textbf{up} $u$: up. The foot is always below the hip, so $u<0$.
+\end{itemize}
+The origin is on the hip axis, moved $\cx$ outward into the plane the leg
+swings in. With the hip at $0^\circ$ the leg hangs straight down, and the
+foot is at $(0,\,0,\,u)$. Because ``outward'' is mirrored between the
+sides, the same numbers mean the same pose on all four legs; the mirroring
+of the servos themselves is handled by the calibration's direction
+(\texttt{dir}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.032cm, y=0.032cm, >=Stealth]
+  % body: hip axes at +-39 (side), +-103 (front/back)
+  \draw[thick, fill=gray!10, rounded corners=6] (-55,-125) rectangle (55,125);
+  \node at (0,0) {\small body};
+  \draw[->, thick] (0,40) -- (0,95) node[above]{\small front};
+  \foreach \n/\x/\y/\s in {FL/-39/103/-1, FR/39/103/1, RL/-39/-103/-1, RR/39/-103/1}{
+    \fill (\x,\y) circle (3);
+    \draw[thick] (\x,\y) -- ++(\s*61,0) coordinate (foot\n);
+    \fill[black!70] (foot\n) circle (5);
+    \node[font=\small\bfseries] at ($(\x,\y)+(\s*30,14)$) {\n};
+    \draw[->, hipc, thick] (foot\n) -- ++(0,40);
+    \draw[->, femurc, thick] (foot\n) -- ++(\s*40,0);
+  }
+  \node[hipc, right] at ($(footFR)+(0,40)$) {\small forward};
+  \node[femurc, below] at ($(footFR)+(40,-2)$) {\small outward};
+  \node[femurc, below] at ($(footFL)+(-40,-2)$) {\small outward};
+  \draw[<->] (-39,-150) -- node[below]{\small 78\,mm} (39,-150);
+  \draw[<->] (-120,-103) -- node[left]{\small 206\,mm} (-120,103);
+\end{tikzpicture}
+\caption{Top view. Each leg's frame points forward and \emph{outward}, so
+left and right legs use the same numbers. Dots: hip axes; grey circles:
+feet below the femur, $\cx = 61$\,mm out.}
+\end{figure}
+
+\subsection{Dimensions}
+
+The lengths were measured in Michael Kubina's assembled model with robjk's
+shoulders. The firmware has them in \texttt{robot\_config.h}, in metres:
+
+\begin{center}
+\begin{tabular}{llr}
+\toprule
+Symbol & Meaning & Length (mm) \\
+\midrule
+$\cx$  & \texttt{COXA}: hip axis $\to$ leg plane, sideways & 60.9 \\
+$\off$ & \texttt{COXA\_OFFSET}: hip axis $\to$ femur axis, down the leg & 10.0 \\
+$\fe$  & \texttt{FEMUR}: femur axis $\to$ knee axis & 111.0 \\
+$\ti$  & \texttt{TIBIA}: knee axis $\to$ centre of the foot tip & 118.0 \\
+$\rho$ & \texttt{FOOT\_RADIUS}: foot tip centre $\to$ ground & 19.9 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The ``foot'' is the centre of the rounded foot tip; the ground is $\rho$
+lower.
+
+\subsection{Joint angles}
+
+Angles are in degrees, with the same convention as the calibration:
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Joint & $0^\circ$ means & positive means \\
+\midrule
+hip   $\thip$ & leg straight down & foot swings outward \\
+femur $\tfem$ & upper leg vertical & upper leg forward (negative = back) \\
+knee  $\tkn$  & leg straight & knee bent \\
+\bottomrule
+\end{tabular}
+\end{center}
+The calibration's \emph{standing} pose is $(0^\circ, -58^\circ, 107^\circ)$
+and its \emph{rest} pose $(0^\circ, -76^\circ, 136^\circ)$.
+
+\begin{why}
+Why measure angles from \emph{straight down} instead of from a horizontal
+axis, as maths books do? Because ``straight down'' is the leg's natural
+zero. Measuring from there, the IK's answers \emph{are} the joint angles
+the calibration uses, with no $90^\circ$ offsets to add or forget.
+
+Why one frame for all four legs, with ``outward'' mirrored? So that one
+piece of IK code serves every leg, and ``move the foot 20\,mm outward''
+means the same thing on both sides.
+\end{why}
+
+% -----------------------------------------------------------------------------
+\section{Inverse kinematics}
+
+The key observation is that the femur and knee always move in one flat
+plane, the \emph{leg plane}. The hip only tilts that plane. So the 3D
+problem splits into two 2D ones:
+\begin{enumerate}
+  \item a \textbf{front view}, which gives the hip angle and how far the
+        foot is down the leg plane;
+  \item a \textbf{side view} inside the leg plane, which gives the femur
+        and knee angles.
+\end{enumerate}
+
+\begin{why}
+Why does the leg have a flat ``leg plane''? The femur and knee servos turn
+about \emph{parallel} axes, so between them they can only move the foot
+around inside one plane, like an arm drawing on a sheet of paper. The hip
+is the only joint that tilts that sheet. So: find the sheet's tilt first
+(step~1), then solve a flat two-link arm on it (step~2). Each step is a
+triangle, which the refresher in Section~\ref{sec:trig} covers.
+\end{why}
+
+\subsection{Step 1: the hip (front view)}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.052cm, y=0.052cm, >=Stealth, font=\small]
+  \coordinate (H)  at (0,0);
+  \coordinate (A0) at (60.9,0);
+  \coordinate (P0) at (60.9,-130);
+  \coordinate (A)  at (57.2,20.8);
+  \coordinate (P)  at (101.7,-101.4);
+  \coordinate (D)  at (0,-75);
+  % body side
+  \fill[gray!12] (-42,-45) rectangle (-4,35);
+  \node[gray] at (-23,-5) {body};
+  % the same leg with the hip at 0 (dashed)
+  \draw[dashed, gray] (H) -- (A0) -- (P0);
+  \draw[densely dotted, gray] (H) -- (P0);
+  \node[gray, below] at (P0) {hip $=0$};
+  % reference: straight down
+  \draw[dotted] (H) -- (D) node[below]{down};
+  % the leg with the hip turned
+  \draw[very thick, hipc] (H) -- node[above, sloped]{$\cx$} (A);
+  \draw[very thick] (A) -- node[above right]{$L$} (P);
+  \draw[reachc, thick] (H) -- node[above right, pos=0.62]{$d$} (P);
+  \pic[draw, angle radius=6] {right angle = H--A--P};
+  \fill (H) circle (2) node[above left]{hip axis};
+  \fill (P) circle (3) node[below right]{foot $(s,\,u)$};
+  % angles
+  \pic[draw, hipc, ->, "$\thip$", angle radius=30, angle eccentricity=1.5]
+      {angle = A0--H--A};
+  \pic[draw, gray, ->, "$\varphi_0$", angle radius=34, angle eccentricity=1.35]
+      {angle = D--H--P0};
+  \pic[draw, ->, "$\varphi$", angle radius=52, angle eccentricity=1.22]
+      {angle = D--H--P};
+  % axes
+  \draw[->] (125,-30) -- ++(22,0) node[right]{outward};
+  \draw[->] (125,-30) -- ++(0,22) node[above]{up};
+\end{tikzpicture}
+\caption{Front view of a left leg, foot at $s = w + \cx$ outward and $u$
+up from the hip axis. The leg plane stays at right angles to the arm $\cx$.
+Dashed: the same leg with the hip at $0$.}
+\end{figure}
+
+Measured from the hip axis, the foot is $s = w + \cx$ outward and $u$ up.
+Its straight-line distance from the hip axis is
+\begin{equation}
+  d = \sqrt{s^2 + u^2}.
+\end{equation}
+The arm $\cx$ and the leg plane meet at a right angle, so $\cx$, $L$ and
+$d$ form a right triangle, and the foot's distance \emph{along} the leg
+plane is
+\begin{equation}
+  L = \sqrt{d^2 - \cx^2}.
+\end{equation}
+The direction to the foot, measured from straight down, is
+$\varphi = \operatorname{atan2}(s, -u)$. With the hip at $0$ that same
+direction would be $\varphi_0 = \operatorname{atan2}(\cx, L)$. Turning the
+hip turns the whole triangle, so the hip angle is the difference:
+\begin{equation}
+  \boxed{\;\thip = \operatorname{atan2}(s,\,-u) - \operatorname{atan2}(\cx,\,L)\;}
+\end{equation}
+The foot must be further from the hip axis than the arm itself:
+$d > \cx$.
+
+\begin{why}
+Why is there a right angle? The shoulder bracket holds the femur servo at
+right angles to the hip's arm, so the leg plane is always perpendicular to
+the arm $\cx$, whatever the hip angle.
+
+Why subtract $\varphi_0$, instead of $\thip = \varphi$? Because the foot
+is not on a line straight below the hip axis. Even with the hip at $0$,
+the foot sits $\cx = 61$\,mm to the side, so the direction to it is
+already $\varphi_0$ (about $22^\circ$ at standing height) from straight
+down. Only the turn \emph{beyond} that is the hip's doing.
+\end{why}
+
+\begin{sanity}
+Foot directly below the leg plane ($w = 0$): then $s = \cx$, $L = |u|$,
+$\varphi = \operatorname{atan2}(\cx, |u|) = \varphi_0$, so $\thip = 0$.
+Correct: the leg hangs straight. Moving the foot outward ($w > 0$) makes
+$\varphi$ bigger, so $\thip > 0$: the hip turns outward, as the
+convention says.
+\end{sanity}
+
+\subsection{Step 2: femur and knee (side view)}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.052cm, y=0.052cm, >=Stealth, font=\small]
+  \coordinate (Hp) at (0,10);
+  \coordinate (S)  at (0,0);
+  \coordinate (K)  at (-76.7,-80.2);
+  \coordinate (P)  at (30.1,-130.5);
+  \coordinate (D)  at (0,-75);
+  \coordinate (E)  at ($(K)!-0.45!(S)$);
+  \draw[dotted] (S) -- (D) node[below]{down};
+  \draw[dotted] (K) -- (E);
+  \draw[reachc, thick, dashed] (S) -- node[right, pos=0.6]{$r$} (P);
+  \draw[very thick, femurc] (S) -- node[above left]{$\fe$} (K);
+  \draw[very thick, kneec] (K) -- node[below left]{$\ti$} (P);
+  \draw[thick] (Hp) -- node[left]{$\off$} (S);
+  \fill (Hp) circle (2) node[above]{hip axis};
+  \fill (S) circle (2.5) node[right=2pt]{femur axis};
+  \fill (K) circle (2.5) node[left]{knee};
+  \fill (P) circle (3) node[below right]{foot $(f,\,-h)$};
+  \pic[draw, femurc, <-, "$\tfem$", angle radius=24, angle eccentricity=1.45]
+      {angle = K--S--D};
+  \pic[draw, ->, "$\alpha$", angle radius=48, angle eccentricity=1.2]
+      {angle = D--S--P};
+  \pic[draw, reachc, ->, "$\beta$", angle radius=64, angle eccentricity=1.12]
+      {angle = K--S--P};
+  \pic[draw, kneec, ->, "$\tkn$", angle radius=16, angle eccentricity=1.7]
+      {angle = E--K--P};
+  \draw[->] (60,-20) -- ++(22,0) node[right]{forward};
+  \draw[->] (60,-20) -- ++(0,22) node[above]{up};
+\end{tikzpicture}
+\caption{Side view in the leg plane (front of the robot to the right). Here
+$\tfem$ is negative: the femur points back. The knee angle is the bend away
+from straight (dotted extension of the femur).}
+\end{figure}
+
+The femur axis is $\off$ down the leg plane from the hip axis, so the foot
+is
+\begin{equation}
+  h = L - \off
+\end{equation}
+below the femur axis and $f$ in front of it. The straight-line
+\emph{reach} from the femur axis to the foot is
+\begin{equation}
+  r = \sqrt{f^2 + h^2}.
+\end{equation}
+
+\begin{why}
+Why find the reach first? Because the knee is the \emph{only} joint that
+changes it. The femur just swings the femur--tibia pair around the femur
+axis like a clock hand, which changes the direction to the foot but not
+its distance. So: the distance gives the knee, then the direction gives
+the femur.
+\end{why}
+
+\paragraph{Knee: law of cosines.} Femur, tibia and reach form a triangle
+with three known sides. With the knee straight ($\tkn = 0$) the reach is
+$\fe + \ti$; bending the knee shortens it. The law of cosines gives
+$r^2 = \fe^2 + \ti^2 + 2\fe\ti\cos\tkn$, so
+\begin{equation}
+  \boxed{\;\tkn = \arccos\frac{r^2 - \fe^2 - \ti^2}{2\,\fe\,\ti}\;}
+\end{equation}
+The plus sign (instead of the law's minus) is the ``bend, not corner''
+twist from the refresher.
+
+\begin{sanity}
+Leg fully stretched, $r = \fe + \ti$: the fraction is
+$\frac{(\fe+\ti)^2 - \fe^2 - \ti^2}{2\fe\ti} = \frac{2\fe\ti}{2\fe\ti} = 1$,
+and $\arccos 1 = 0^\circ$: straight. At standing height
+$r \approx 136$\,mm, which gives $107^\circ$, the calibration's standing
+knee angle. Shorter reach, bigger bend.
+\end{sanity}
+
+\begin{why}
+Why always a \emph{positive} bend? For any reach there are two mirror-image
+solutions: the knee bent one way (as on our robot) or the other (like a
+bird's leg). $\arccos$ only returns $0^\circ$ to $180^\circ$, so the
+formula automatically picks the positive bend, which is ours.
+\end{why}
+
+\paragraph{Femur: aim, then turn back.} Aim the femur straight at the foot,
+angle $\alpha = \operatorname{atan2}(f, h)$ from vertical. The bent knee
+puts an angle $\beta$ between the femur and the reach line; projecting the
+tibia onto the femur's direction gives
+$\beta = \operatorname{atan2}(\ti\sin\tkn,\; \fe + \ti\cos\tkn)$. So
+\begin{equation}
+  \boxed{\;\tfem = \operatorname{atan2}(f,\,h)
+     - \operatorname{atan2}(\ti\sin\tkn,\;\fe + \ti\cos\tkn)\;}
+\end{equation}
+
+\begin{why}
+Why ``aim, then turn back''? With the knee straight, the femur would point
+straight at the foot, angle $\alpha$. Bending the knee swings the tibia
+forward relative to the femur, which would carry the foot forward too; to
+keep the foot on target, the femur has to lean back by $\beta$.
+
+Where does $\beta$ come from? Draw a right triangle along the femur
+(``along'' = the femur's direction). The tibia, length $\ti$ and bent by
+$\tkn$, reaches $\ti\cos\tkn$ further along and $\ti\sin\tkn$ across
+(SOH CAH). So the foot is $\fe + \ti\cos\tkn$ along the femur and
+$\ti\sin\tkn$ across it, and
+$\beta = \operatorname{atan2}(\text{across}, \text{along})$.
+\end{why}
+
+\paragraph{Reachability.} A triangle with sides $\fe$, $\ti$, $r$ only
+exists if $|\fe - \ti| \le r \le \fe + \ti$, i.e.\
+$7 \le r \le 229$\,mm. Outside that, or if $d \le \cx$, the firmware
+refuses the position instead of guessing.
+
+\begin{why}
+Why refuse instead of getting as close as possible? Outside the range, the
+number inside $\arccos$ is above 1 or below $-1$, which has no answer: the
+result is \texttt{NaN} (``not a number''), and sending that to a servo
+would make it jump somewhere random. Refusing, and saying so, is safer.
+\end{why}
+
+% -----------------------------------------------------------------------------
+\section{Forward kinematics}
+
+The reverse direction, from angles to the foot, follows the same two views
+backwards. In the leg plane, the femur points at $\tfem$ and the tibia at
+$\tfem + \tkn$ from vertical:
+\begin{align}
+  h_{\mathrm{hip}} &= \off + \fe\cos\tfem + \ti\cos(\tfem + \tkn)
+     &&\text{(down the leg plane from the hip axis)}\\
+  f &= \fe\sin\tfem + \ti\sin(\tfem + \tkn)
+     &&\text{(forward)}
+\end{align}
+Then the hip turns the leg plane:
+\begin{align}
+  w &= \cx\cos\thip + h_{\mathrm{hip}}\sin\thip - \cx, &
+  u &= \cx\sin\thip - h_{\mathrm{hip}}\cos\thip.
+\end{align}
+The firmware uses this to turn the calibration's standing and rest angles
+into foot positions, and the test uses it to check the IK.
+
+% -----------------------------------------------------------------------------
+\section{Worked examples}
+
+\subsection{Standing pose, forward}
+
+The standing angles $(0^\circ, -58^\circ, 107^\circ)$:
+\begin{align*}
+  h_{\mathrm{hip}} &= 10 + 111\cos(-58^\circ) + 118\cos(49^\circ)
+     = 10 + 58.8 + 77.4 = 146.2\text{ mm}\\
+  f &= 111\sin(-58^\circ) + 118\sin(49^\circ) = -94.1 + 89.1 = -5.1\text{ mm}
+\end{align*}
+With the hip at $0$: the foot is at $(-5.1,\ 0,\ -146.2)$, just behind
+and 146\,mm below the hip axis. This is the position \texttt{h} moves to.
+The rest pose gives $(-5.5,\ 0,\ -95.9)$.
+
+\subsection{A foot target, inverse}
+
+Foot at $(f, w, u) = (30, 20, -130)$\,mm:
+\begin{align*}
+  s &= 20 + 60.9 = 80.9, \qquad d = \sqrt{80.9^2 + 130^2} = 153.1,
+  \qquad L = \sqrt{153.1^2 - 60.9^2} = 140.5\\
+  \thip &= \operatorname{atan2}(80.9, 130) - \operatorname{atan2}(60.9, 140.5)
+         = 31.89^\circ - 23.44^\circ = \mathbf{8.46^\circ}\\
+  h &= 140.5 - 10 = 130.5, \qquad r = \sqrt{30^2 + 130.5^2} = 133.9\\
+  \cos\tkn &= \frac{133.9^2 - 111^2 - 118^2}{2\cdot111\cdot118} = -0.318
+  \quad\Rightarrow\quad \tkn = \mathbf{108.52^\circ}\\
+  \tfem &= \underbrace{12.95^\circ}_{\alpha}
+         - \underbrace{56.69^\circ}_{\beta} = \mathbf{-43.74^\circ}
+\end{align*}
+The simulator's IK gives the same three angles.
+
+% -----------------------------------------------------------------------------
+\section{How the angles change}
+\label{sec:graphs}
+
+The graphs show the IK's output as the foot moves along one axis at a time,
+starting from under the hip at standing height (146\,mm).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, width=0.34\textwidth, height=4.6cm,
+  xlabel={foot depth below hip axis (mm)}, ylabel={angle (deg)},
+  grid=major, legend pos=north east, legend style={font=\small},
+  title={Raising and lowering the body}]
+  \addplot[femurc, thick, mark=*, mark size=1.2] coordinates {(100,-71.02) (110,-67.78) (120,-64.54) (130,-61.29) (140,-57.99) (150,-54.62) (160,-51.13) (170,-47.50) (180,-43.67) (190,-39.58) (200,-35.13) (210,-30.14) (220,-24.28)};
+  \addplot[kneec, thick, mark=*, mark size=1.2] coordinates {(100,133.84) (110,128.33) (120,122.68) (130,116.88) (140,110.90) (150,104.69) (160,98.22) (170,91.41) (180,84.18) (190,76.41) (200,67.90) (210,58.33) (220,47.03)};
+  \draw[dashed] (axis cs:146,-80) -- (axis cs:146,140);
+  \node[right, font=\small] at (axis cs:146,25) {stand};
+  \draw[dashed] (axis cs:96,-80) -- (axis cs:96,140);
+  \node[right, font=\small] at (axis cs:96,25) {rest};
+  \legend{femur, knee}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  scale only axis, width=0.34\textwidth, height=4.6cm,
+  xlabel={foot forward (mm)}, ylabel={angle (deg)},
+  grid=major, legend style={font=\small, at={(0.97,0.55)}, anchor=east},
+  title={Stepping forward and back}]
+  \addplot[femurc, thick, mark=*, mark size=1.2] coordinates {(-60,-75.42) (-50,-73.11) (-40,-70.40) (-30,-67.31) (-20,-63.85) (-10,-60.06) (0,-55.98) (10,-51.65) (20,-47.12) (30,-42.43) (40,-37.62) (50,-32.74) (60,-27.80)};
+  \addplot[kneec, thick, mark=*, mark size=1.2] coordinates {(-60,99.11) (-50,101.56) (-40,103.58) (-30,105.16) (-20,106.29) (-10,106.98) (0,107.21) (10,106.98) (20,106.29) (30,105.16) (40,103.58) (50,101.56) (60,99.11)};
+  \legend{femur, knee}
+\end{axis}
+\end{tikzpicture}
+\caption{Left: lowering the foot (raising the body) straightens the knee
+and swings the femur forward; the dashed lines mark standing and rest.
+Right: moving the foot forward at standing height is mostly the femur's
+job; the knee only straightens a little at both ends, because the reach
+$r$ grows either way.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.6\textwidth, height=6cm,
+  xlabel={foot outward (mm)}, ylabel={angle (deg)},
+  grid=major, legend pos=north east, legend style={font=\small},
+  legend columns=3,
+  title={Moving the foot sideways}, ymax=175]
+  \addplot[hipc, thick, mark=*, mark size=1.2] coordinates {(-40,-16.24) (-30,-12.13) (-20,-8.03) (-10,-3.98) (0,0.00) (10,3.86) (20,7.59) (30,11.17) (40,14.58)};
+  \addplot[femurc, thick, mark=*, mark size=1.2] coordinates {(-40,-59.87) (-30,-59.24) (-20,-58.37) (-10,-57.28) (0,-55.98) (10,-54.46) (20,-52.75) (30,-50.83) (40,-48.72)};
+  \addplot[kneec, thick, mark=*, mark size=1.2] coordinates {(-40,114.32) (-30,113.17) (-20,111.60) (-10,109.60) (0,107.21) (10,104.41) (20,101.23) (30,97.66) (40,93.70)};
+  \legend{hip, femur, knee}
+\end{axis}
+\end{tikzpicture}
+\caption{Moving the foot sideways is the hip's job, but the femur and knee
+change too: tilting the leg plane while keeping the foot at the same height
+changes the distance $L$ down the plane.}
+\end{figure}
+
+% -----------------------------------------------------------------------------
+\section{From angles to servo pulses}
+
+Each joint $j$ has a calibration entry: a centre pulse $p_j$ (the pulse
+that puts it in the reference pose: hip $0^\circ$, femur $0^\circ$,
+knee $90^\circ$), a direction $\delta_j = \pm1$ and a
+scale $k_j$ in ticks per degree (about 2.2 for an MG996R at 50\,Hz). The
+pulse for an angle $\theta$ is
+\begin{equation}
+  \text{pulse} = p_j + \delta_j\, k_j\,(\theta - \theta_{\mathrm{ref}}),
+\end{equation}
+where $\theta_{\mathrm{ref}}$ is the joint's reference angle
+($0^\circ$, $0^\circ$ or $90^\circ$). One PCA9685 tick is
+$20\,\text{ms}/4096 = 4.88\,\mu$s. For example, the front-left femur
+(centre 410, $\delta = +1$) at $-43.74^\circ$ needs
+$410 + 2.2\times(-43.74 - 0) = 314$ ticks.
+
+\begin{why}
+Why that reference pose? Leg straight down, upper leg vertical and knee
+square can each be checked by eye or with a set square, so measuring a
+centre needs no protractor. Standing ($-58^\circ$, $107^\circ$) is just
+another pose computed from it.
+\end{why}
+
+The direction $\delta_j$ is what lets one IK serve all four legs: on the
+right side a servo is mounted mirrored, so the same angle needs a pulse on
+the other side of its centre.
+
+\begin{why}
+Why is a straight line (centre + slope) enough? A hobby servo turns its
+pulse width into an angle almost proportionally across its range, so two
+numbers per joint describe it well. They differ from servo to servo,
+which is why each joint is calibrated separately.
+\end{why}
+
+\subsection{Safety in the firmware}
+
+\begin{itemize}
+  \item \textbf{Range check.} Every pulse must stay in 100--600 ticks.
+        A position needing more is refused, not clamped: clamping would put
+        the foot somewhere other than the IK computed.
+  \item \textbf{Straight lines.} A foot moves to its target along a
+        straight line at 50\,mm/s, 1\,mm per 20\,ms servo update, running
+        the IK at every step. Before it starts, the whole line is checked
+        every 2\,mm, so the leg can't pass through an unreachable pose.
+        \emph{Why not just move each joint steadily to its new angle?}
+        Because then the foot travels along a curve, and a foot on the
+        ground that curves digs in or scuffs.
+  \item \textbf{Soft start.} A leg whose servos are off has no known
+        position. It is switched on in the rest pose (close to how the
+        robot lies when limp), one servo at a time, and then rises along a
+        straight line, so it doesn't jolt or tip.
+\end{itemize}
+
+% -----------------------------------------------------------------------------
+\section{Verification}
+
+\nolinkurl{firmware/pc_test/leg_kinematics_test.cpp} runs the firmware's
+IK on a PC:
+\begin{itemize}
+  \item four foot positions give the same angles as the simulator's IK
+        (\nolinkurl{simulation/src/robot/firmware_gait.py}) to within
+        $0.02^\circ$;
+  \item 1989 positions across the leg's reach go through IK and back
+        through forward kinematics to within 0.05\,mm of where they
+        started;
+  \item positions out of reach are refused.
+\end{itemize}
+
+\end{document}

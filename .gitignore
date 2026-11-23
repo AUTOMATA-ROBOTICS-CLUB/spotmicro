@@ -13,3 +13,4 @@ __pycache__/
 
 # PC controller build (firmware/src/pc_controller.cpp)
 firmware/src/pc_controller
+firmware/pc_test/leg_kinematics_test

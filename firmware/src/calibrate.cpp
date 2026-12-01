@@ -25,6 +25,13 @@
 //   w         write to flash             r        reload from flash
 //   x         reset to the defaults in robot_config.h
 //   o         outputs off (servos limp)  ?        help
+//   i         live body level from the GY-87 on / off
+//   i0        zero the level: this is level now (saved in flash)
+//
+// Levelling with the GY-87: put the body on a flat box on the table you'll
+// stand it on, legs hanging free, and send i0. Then stand it (a, h) and send i:
+// the readout says which hips are lower. Select a joint of the low leg(s) and
+// nudge its centre (+ / -) until the readout is level, then w.
 //
 // Nothing moves until you send a command, so the robot doesn't jump at
 // power-up.
@@ -33,6 +40,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 
+#include "imu.h"
 #include "robot_config.h"
 #include "servo_cal.h"
 
@@ -51,6 +59,10 @@ struct Mark {
 uint32_t lastMoveMs = 0;
 int selected = 0;   // joint, or -1 for all
 bool dirty = false; // table changed since the last write/load
+bool imuFound = false;
+Tilt imuZero;           // reading with the body level
+bool showLevel = false; // 'i' readout running
+uint32_t lastLevelMs = 0;
 
 void drive(int j) {
   float ticks = angleToTicks(cal[j], j, angle[j]);
@@ -125,6 +137,22 @@ void printState() {
   printJoint(selected);
 }
 
+// Body tilt from the GY-87, and how much lower the low side's hips are: front
+// and rear hips are BODY_L apart, left and right BODY_W.
+void printLevel() {
+  Tilt raw = readRawTilt(4);
+  // With the board mounted upside down roll reads near +-180, so a small
+  // tilt can wrap from +179 to -179: bring the difference back to -180..180.
+  float pitch = remainderf(raw.pitch - imuZero.pitch, 360.0f);
+  float roll = remainderf(raw.roll - imuZero.roll, 360.0f);
+  float frontDropMm = BODY_L * 1000.0f * sinf(-pitch * DEG_TO_RAD);
+  float rightDropMm = BODY_W * 1000.0f * sinf(roll * DEG_TO_RAD);
+  Serial.printf("level: %s %.1f mm lower (pitch %+.1f deg) | %s %.1f mm lower "
+                "(roll %+.1f deg)\n",
+                frontDropMm >= 0 ? "front" : "rear", fabsf(frontDropMm), pitch,
+                rightDropMm >= 0 ? "right" : "left", fabsf(rightDropMm), roll);
+}
+
 void help() {
   Serial.println("\nj <0-11> select | a all | h stand | z rest | g <deg> go | "
                  "+ - ++ -- nudge centre");
@@ -132,6 +160,8 @@ void help() {
                  "centre) | d flip dir | t <x> ticks/deg");
   Serial.println(
       "m <0-15> channel | l list | w save | r reload | x defaults | o off");
+  Serial.println("i level readout on/off | i0 zero the level (body on a flat "
+                 "box, legs free)");
   Serial.println("angles: hip 0 = straight down, femur 0 = vertical (- = "
                  "back), knee 0 = straight");
   list();
@@ -261,10 +291,13 @@ void handle(String line) {
       drive(selected);
     dirty = true;
   } else if (line == "w") {
-    saveCal(cal);
+    if (!saveCal(cal))
+      return (void)Serial.println(
+          "saving FAILED - flash doesn't hold this table (try again)");
     dirty = false;
-    Serial.println("saved to flash");
-    return;
+    Serial.println("saved to flash and read back OK - this table loads at "
+                   "every power-up");
+    return list();
   } else if (line == "r" || line == "x") {
     outputsOff();
     if (line == "x")
@@ -276,6 +309,20 @@ void handle(String line) {
     return list();
   } else if (line == "o") {
     outputsOff();
+  } else if (line == "i" || line == "i0") {
+    if (!imuFound)
+      return (void)Serial.println(
+          "GY-87 not found at 0x68 - check its wiring with i2c_scan");
+    if (line == "i0") {
+      imuZero = readRawTilt(200);
+      saveImuZero(imuZero);
+      Serial.println("zeroed: this is level now (saved to flash)");
+    } else {
+      showLevel = !showLevel;
+      Serial.println(showLevel ? "level readout on ('i' to stop)"
+                               : "level readout off");
+    }
+    return;
   } else {
     Serial.println("unknown command (? for help)");
     return;
@@ -294,6 +341,12 @@ void setup() {
   pca.setOscillatorFrequency(PCA9685_OSC_HZ);
   pca.setPWMFreq(SERVO_FREQ_HZ);
   outputsOff();
+  imuFound = imuBegin();
+  imuZero = loadImuZero();
+  if (!imuFound)
+    Serial.printf("GY-87 not found at 0x68 on SDA %d / SCL %d - level "
+                  "readout off (run i2c_scan to find out why)\n",
+                  IMU_SDA_PIN, IMU_SCL_PIN);
   bool saved = loadCal(cal);
   for (int j = 0; j < SERVO_COUNT; j++)
     angle[j] = target[j] = refAngle(j);
@@ -318,6 +371,10 @@ void loop() {
     } else {
       line += ch;
     }
+  }
+  if (showLevel && millis() - lastLevelMs >= 500) {
+    lastLevelMs = millis();
+    printLevel();
   }
   if (millis() - lastMoveMs >= 20) {
     lastMoveMs = millis();

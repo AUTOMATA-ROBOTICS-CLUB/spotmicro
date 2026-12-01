@@ -62,6 +62,15 @@ legs, 4 for the shoulder covers).
 | SCL | **GPIO47** |
 | OE, header V+ | not connected |
 
+**GY-87 IMU** on its own I2C bus (MPU6050 at 0x68; mount it flat, X arrow forward):
+
+| GY-87 | ESP32-S3 |
+|---|---|
+| VCC_IN | 5V (or VCC_3.3 to 3V3) |
+| GND | GND |
+| SDA | **GPIO11** |
+| SCL | **GPIO10** |
+
 **Power:**
 
 ```

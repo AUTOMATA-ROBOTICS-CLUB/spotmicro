@@ -26,12 +26,17 @@ inline bool loadCal(ServoCal cal[SERVO_COUNT]) {
   return ok;
 }
 
-inline void saveCal(const ServoCal cal[SERVO_COUNT]) {
+// Saves the table, then reads it back. Returns true if flash now holds exactly
+// this table.
+inline bool saveCal(const ServoCal cal[SERVO_COUNT]) {
   Preferences prefs;
-  prefs.begin("servocal", false);
+  if (!prefs.begin("servocal", false))
+    return false;
   prefs.putBytes("table", cal, sizeof(ServoCal) * SERVO_COUNT);
   prefs.putUInt("version", CAL_VERSION);
   prefs.end();
+  ServoCal check[SERVO_COUNT];
+  return loadCal(check) && memcmp(check, cal, sizeof(check)) == 0;
 }
 
 inline float refAngle(int joint) { return REF_ANGLE[joint % 3]; }

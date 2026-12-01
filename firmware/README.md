@@ -63,16 +63,16 @@ before sweeping: the full range can drive a leg into the body.
 
 ## calibrate commands
 
-Every joint's centre pulse puts it in the **reference pose**, which is the standing pose: hips level
-with the leg straight down, upper legs 58° back, knees bent 107° (the leg IK at the default height). Angles use the IK convention: hip 0 = straight down, femur 0 =
-vertical (negative = back), knee 0 = straight.
+Every joint's centre pulse puts it in the **reference pose**: hips with the leg straight down, upper
+legs vertical, knees bent at a right angle. Standing is femur −58°, knee 107°. Angles use the IK
+convention: hip 0 = straight down, femur 0 = vertical (negative = back), knee 0 = straight.
 
 | Command | Action |
 |---|---|
 | `j <0-11>` / `a` | select one joint / all joints |
 | `h` | selection to the standing pose |
 | `z` | selection to rest (body lowered to its minimum height) |
-| `g <deg>` | selection to a joint angle (`h`, `z`, `g` move at 60°/s) |
+| `g <deg>` | selection to a joint angle (`h`, `z`, `g` move at `MOVE_DEG_PER_S`) |
 | `+` `-` / `++` `--` | nudge the selected joint's centre by 1 / 10 ticks (the joint moves with it) |
 | `k <deg>` | mark "the joint is really at `<deg>` now"; two marks ≥ 30° apart set direction, ticks/degree and centre |
 | `d` | flip the selected joint's direction |
@@ -81,5 +81,13 @@ vertical (negative = back), knee 0 = straight.
 | `l` | list the table, with the angle range each joint can reach inside 100–600 |
 | `w` / `r` / `x` | write to flash / reload from flash / reset to `DEFAULT_CAL` in `robot_config.h` |
 | `o` | outputs off |
+| `i` | live body level from the GY-87 on / off |
+| `i0` | zero the level: "the body is level now" (saved in flash) |
+
+**Levelling with the GY-87.** Put the body on a flat box on the table you'll stand it on, legs
+hanging free, and send `i0`. Then stand it (`a`, `h`) and send `i`: twice a second it prints which
+hips are lower and by how many mm. Select a joint of the low leg(s), nudge its centre (`+` / `-`)
+until the readout is level, then `w`. If the board isn't mounted with its X arrow pointing forward,
+set `IMU_YAW_DEG` in `robot_config.h` (tilt the nose down: the readout should say "front ... lower").
 
 The table is loaded from flash at boot (`include/servo_cal.h`), so later steps use the saved values.

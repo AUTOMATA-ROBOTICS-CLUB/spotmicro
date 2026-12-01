@@ -9,6 +9,13 @@
 #ifndef SCL_PIN
 #define SCL_PIN 47
 #endif
+// GY-87 IMU on its own I2C bus (Wire1).
+#ifndef IMU_SDA_PIN
+#define IMU_SDA_PIN 11
+#endif
+#ifndef IMU_SCL_PIN
+#define IMU_SCL_PIN 10
+#endif
 
 // ---- PCA9685 servo driver ---------------------------------------------------
 // Default address (A0-A5 pads not bridged).
@@ -32,6 +39,15 @@ constexpr uint16_t PWM_CENTER = 306; // ~1.49 ms, nominal servo centre
 inline float ticksToMicros(uint16_t ticks) {
   return ticks * (1000000.0f / SERVO_FREQ_HZ) / 4096.0f;
 }
+
+// ---- GY-87 IMU (MPU6050 + HMC5883L + BMP180) --------------------------------
+// MPU6050 address with its AD0 pin low, as wired on the GY-87.
+constexpr uint8_t MPU6050_ADDR = 0x68;
+// How the board is mounted: flat, components up, and its X arrow pointing this
+// many degrees from the robot's forward direction towards its left (0 = X
+// forward, 90 = left, 180 = back, 270 = right). Small mounting tilts don't
+// matter, the 'i0' zero in calibrate removes them.
+constexpr float IMU_YAW_DEG = 0.0f;
 
 // Joint order (index 0-11): each leg is shoulder (hip), upper leg (femur),
 // lower leg (knee). Joint i is on PCA9685 channel i; to use a spare channel,

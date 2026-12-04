@@ -11,12 +11,32 @@
 // 2: centres are at the hip 0 / femur 0 / knee 90 pose, no longer standing.
 constexpr uint32_t CAL_VERSION = 2;
 
+// Fingerprint of DEFAULT_CAL (FNV-1a hash over every field), saved next to the
+// table. When DEFAULT_CAL is edited in the code, the fingerprint no longer
+// matches, so the new defaults load instead of the older table in flash.
+inline uint32_t defaultCalFingerprint() {
+  uint32_t hash = 2166136261u;
+  auto mix = [&hash](const void *data, size_t size) {
+    const uint8_t *bytes = static_cast<const uint8_t *>(data);
+    for (size_t i = 0; i < size; i++)
+      hash = (hash ^ bytes[i]) * 16777619u;
+  };
+  for (const ServoCal &c : DEFAULT_CAL) {
+    mix(&c.channel, sizeof(c.channel));
+    mix(&c.center, sizeof(c.center));
+    mix(&c.dir, sizeof(c.dir));
+    mix(&c.ticksPerDeg, sizeof(c.ticksPerDeg));
+  }
+  return hash;
+}
+
 // Loads the saved table into cal; falls back to DEFAULT_CAL. Returns true if
-// flash had one.
+// flash had one saved from the current DEFAULT_CAL.
 inline bool loadCal(ServoCal cal[SERVO_COUNT]) {
   Preferences prefs;
   prefs.begin("servocal", true);
   bool ok = prefs.getUInt("version", 0) == CAL_VERSION &&
+            prefs.getUInt("defaults", 0) == defaultCalFingerprint() &&
             prefs.getBytesLength("table") == sizeof(ServoCal) * SERVO_COUNT;
   if (ok)
     prefs.getBytes("table", cal, sizeof(ServoCal) * SERVO_COUNT);
@@ -34,6 +54,7 @@ inline bool saveCal(const ServoCal cal[SERVO_COUNT]) {
     return false;
   prefs.putBytes("table", cal, sizeof(ServoCal) * SERVO_COUNT);
   prefs.putUInt("version", CAL_VERSION);
+  prefs.putUInt("defaults", defaultCalFingerprint());
   prefs.end();
   ServoCal check[SERVO_COUNT];
   return loadCal(check) && memcmp(check, cal, sizeof(check)) == 0;

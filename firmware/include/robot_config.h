@@ -86,12 +86,13 @@ struct ServoCal {
 // Reference pose measured by hand with servo_tool (2026-11-19, after the RR
 // knee servo was replaced); rear femurs moved 22 deg back (2026-11-30) so the
 // rear feet sit under their shoulders at the standing pose, like the front
-// ones. Directions and scales from the earlier calibration (2026-11-13). A
-// table saved to flash overrides this one.
+// ones. FR hip, FR femur and RL hip adjusted by eye at the standing pose
+// (2026-12-03). Directions and scales from the earlier calibration
+// (2026-11-13). A table saved to flash overrides this one.
 constexpr ServoCal DEFAULT_CAL[SERVO_COUNT] = {
     {0, 306, 1, 2.2f},  {1, 300, 1, 2.2f},   {2, 390, 1, 2.2f},   // FL
-    {3, 465, -1, 2.2f}, {4, 340, -1, 2.2f},  {5, 205, -1, 2.2f},  // FR
-    {6, 325, -1, 2.2f}, {7, 287, 1, 2.2f},   {8, 390, 1, 2.2f},   // RL
+    {3, 472, -1, 2.2f}, {4, 322, -1, 2.2f},  {5, 205, -1, 2.2f},  // FR
+    {6, 332, -1, 2.2f}, {7, 287, 1, 2.2f},   {8, 390, 1, 2.2f},   // RL
     {9, 345, 1, 2.2f},  {10, 328, -1, 2.2f}, {11, 225, -1, 2.2f}, // RR
 };
 

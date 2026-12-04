@@ -67,9 +67,10 @@ bool isKeyboard(int fd) {
   return has(KEY_A) && has(KEY_Z) && has(KEY_ESC);
 }
 
-// Keys the robot knows (onKey() in wifi.h).
+// Keys the robot knows (onKey() in calibrate_keys.h for calibrate, in
+// stand.cpp for stand).
 void printKeyboardHelp(void) {
-  std::cout << "\nKeyboard controls (same letters as the calibrate "
+  std::cout << "\nKeyboard controls, calibrate (same letters as its "
                "commands):\n"
                "  left / right     previous / next joint\n"
                "  + / -  up / down nudge centre +1 / -1 tick\n"
@@ -82,8 +83,16 @@ void printKeyboardHelp(void) {
                "  x                reset to the defaults in robot_config.h\n"
                "  o                outputs off (servos limp)\n"
                "  ?                help (on the robot's serial monitor)\n"
-               "  esc / ctrl+c     quit\n"
-               "g, k, t and m need a number: use the serial monitor.\n\n";
+               "g, k, t and m need a number: use the serial monitor.\n"
+               "\nKeyboard controls, stand:\n"
+               "  h / z / c / o    stand / rest / centre / off\n"
+               "  arrows           shift the body 5 mm\n"
+               "  pgup / pgdn      body 5 mm higher / lower\n"
+               "  w / s            nose up / down 2 deg\n"
+               "  a / d            left / right side down 2 deg\n"
+               "  q / e            turn the nose left / right 2 deg\n"
+               "  p                print the pose\n"
+               "\n  esc / ctrl+c     quit\n\n";
 }
 
 // Returns the N of the /dev/input/eventN that is the first keyboard (or with

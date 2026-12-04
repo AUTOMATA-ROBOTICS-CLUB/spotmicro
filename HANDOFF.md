@@ -75,6 +75,9 @@ pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
 - Math in `include/body_kinematics.h`; PC test `firmware/pc_test/body_kinematics_test.cpp` passes.
 - Limits: height 96–190 mm, shift ±50 mm, tilt ±20°. Every move is checked along its whole path.
 - Checked on the robot (2026-12-03): height, tilt, yaw and shift all move the right way.
+- WiFi control (step 6): join the "RobotController" AP, then open http://192.168.4.1/ (buttons and
+  sliders) or run `src/pc_controller.cpp` (keys: arrows shift, PgUp/PgDn height, W/S pitch,
+  A/D roll, Q/E yaw). The web page works on the robot (2026-12-03); the keys are not tried yet.
 
 ## Next steps
 
@@ -85,9 +88,10 @@ pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
    reversed, set `IMU_YAW_DEG = 180` in `robot_config.h`.
 3. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
    just inside that, so a bad command cannot stall a servo.
-4. **Step 6/8:** WiFi control of the body pose, then IMU levelling in `stand` (pitch and roll from
-   the GY-87, same sign convention as `t`).
-5. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
+4. **Try the `pc_controller` keys** with `stand`.
+5. **Step 7/8:** trot gait, then IMU levelling in `stand` (pitch and roll from the GY-87, same
+   sign convention as `t`).
+6. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
    still have the star pocket; make circle-horn versions if the knees and femurs get metal horns too.
 
 ## Conventions

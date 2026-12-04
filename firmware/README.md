@@ -42,7 +42,7 @@ clang-format -i src/*.cpp include/*.h     # or: uvx clang-format -i ...
 | 3 | **Calibration table**: channel, centre, direction, ticks/degree per servo, saved in flash (Preferences) | ✅ `calibrate` | `peripherals/servo_controller.h` |
 | 4 | **One leg**: inverse kinematics puts a foot where you ask | ✅ `leg_ik` | `include/kinematics.h` (`legIK`) |
 | 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | ✅ `stand` | `motion_states/stand_state.h`, `rest_state.h` |
-| 6 | **Control link**: WiFi + web page / WebSocket for commands | | `src/main.cpp`, `app/` |
+| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `stand` (web page tested; PC keys not yet) | `src/main.cpp`, `app/` |
 | 7 | **Walk**: trot gait (stance + Bezier swing) | | `motion_states/walk_state.h` |
 | 8 | **Balance**: IMU levelling | | `peripherals/imu.h` |
 
@@ -124,6 +124,24 @@ range, nothing moves.
 | `t <roll> <pitch> <yaw>` | tilt, ±20°: pitch + = nose up, roll + = right side down, yaw + = nose left |
 | `c` | centre: no shift or tilt, same height |
 | `p` / `o` | print the pose, feet and joint angles / outputs off |
+
+**WiFi control (step 6).** `stand` runs the "RobotController" access point (`src/wifi.h`). Join it,
+then either:
+
+- open **http://192.168.4.1/** on a phone or laptop: Stand / Rest / Centre / Off buttons and
+  sliders for height, shift and tilt (`src/stand_page.h`); or
+- run the Linux client `src/pc_controller.cpp` (keyboard or DualSense):
+
+| Key | Action |
+|---|---|
+| `h` / `z` / `c` / `o` | stand / rest / centre / off (DualSense: Cross / Circle / Triangle / Square) |
+| arrows | shift the body 5 mm |
+| `PgUp` / `PgDn` | body 5 mm higher / lower (DualSense: R1 / L1) |
+| `w` / `s` | nose up / down 2° (DualSense: R2 / L2) |
+| `a` / `d` | left / right side down 2° |
+| `q` / `e` | turn the nose left / right 2° |
+
+Both send the same commands as the serial monitor, which keeps working alongside.
 
 PC test of the body math (from `firmware/`):
 

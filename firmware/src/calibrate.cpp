@@ -330,6 +330,7 @@ void handle(String line) {
   printState();
 }
 
+#include "calibrate_keys.h"
 #include "wifi.h"
 
 void setup() {

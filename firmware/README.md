@@ -14,6 +14,8 @@ Install [PlatformIO](https://platformio.org/) (VS Code extension, or `pipx insta
 pio run -e i2c_scan -t upload -t monitor      # step 1
 pio run -e servo_tool -t upload -t monitor    # step 2
 pio run -e calibrate -t upload -t monitor     # step 3
+pio run -e leg_ik -t upload -t monitor        # step 4
+pio run -e stand -t upload -t monitor         # step 5
 ```
 
 If the serial monitor stays empty and you're using the board's native USB port, uncomment
@@ -38,8 +40,8 @@ clang-format -i src/*.cpp include/*.h     # or: uvx clang-format -i ...
 | 1 | **I2C check**: the ESP32-S3 sees the PCA9685 at 0x40 | ✅ `i2c_scan` | `esp32/include/peripherals/i2c_bus.h` |
 | 2 | **Servos by hand**: move any servo from the serial monitor at 50 Hz | ✅ `servo_tool` | `peripherals/drivers/pca9685.h` |
 | 3 | **Calibration table**: channel, centre, direction, ticks/degree per servo, saved in flash (Preferences) | ✅ `calibrate` | `peripherals/servo_controller.h` |
-| 4 | **One leg**: inverse kinematics puts a foot where you ask | | `include/kinematics.h` (`legIK`) |
-| 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | | `motion_states/stand_state.h`, `rest_state.h` |
+| 4 | **One leg**: inverse kinematics puts a foot where you ask | ✅ `leg_ik` | `include/kinematics.h` (`legIK`) |
+| 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | ✅ `stand` | `motion_states/stand_state.h`, `rest_state.h` |
 | 6 | **Control link**: WiFi + web page / WebSocket for commands | | `src/main.cpp`, `app/` |
 | 7 | **Walk**: trot gait (stance + Bezier swing) | | `motion_states/walk_state.h` |
 | 8 | **Balance**: IMU levelling | | `peripherals/imu.h` |
@@ -91,3 +93,40 @@ until the readout is level, then `w`. If the board isn't mounted with its X arro
 set `IMU_YAW_DEG` in `robot_config.h` (tilt the nose down: the readout should say "front ... lower").
 
 The table is loaded from flash at boot (`include/servo_cal.h`), so later steps use the saved values.
+If `DEFAULT_CAL` was edited since the table was saved, the flashed firmware uses the new
+`DEFAULT_CAL` instead; send `w` to save it.
+
+## leg_ik commands
+
+Feet are in mm in each leg's own frame: forward, outward (away from the body), up from the hip axis.
+Standing is about (−5, 0, −146). Feet move in a straight line.
+
+| Command | Action |
+|---|---|
+| `leg <fl\|fr\|rl\|rr\|all>` | select one leg, or all four |
+| `f <fwd> <out> <up>` | move the foot to this position |
+| `m <fwd> <out> <up>` | move the foot by this much |
+| `h` / `z` | stand / rest |
+| `p` / `o` | print positions and joint angles / outputs off |
+
+## stand commands
+
+The body moves; the feet stay planted where they stand (`include/body_kinematics.h`). Moves run at
+`SHIFT_SPEED_MM_S` and `TURN_SPEED_DEG_S`, and every part of a move arrives together. A move is
+checked all the way along before it starts; if a leg would run out of reach or past a servo's safe
+range, nothing moves.
+
+| Command | Action |
+|---|---|
+| `h` / `z` | stand (146 mm, level) / rest (96 mm) |
+| `b <mm>` | body height: hip axes above the foot centres, 96–190 |
+| `s <fwd> <left>` | shift the body over the feet, ±50 mm |
+| `t <roll> <pitch> <yaw>` | tilt, ±20°: pitch + = nose up, roll + = right side down, yaw + = nose left |
+| `c` | centre: no shift or tilt, same height |
+| `p` / `o` | print the pose, feet and joint angles / outputs off |
+
+PC test of the body math (from `firmware/`):
+
+```bash
+g++ -std=c++17 -Wall -I include -o pc_test/body_kinematics_test pc_test/body_kinematics_test.cpp && pc_test/body_kinematics_test
+```

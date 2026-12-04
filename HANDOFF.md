@@ -1,0 +1,101 @@
+# Handoff: SpotMicro (2026-12-02)
+
+State of the robot and the code after the work up to commit `2fcca8a`, and what to do next.
+
+## Hardware
+
+- ESP32-S3 WROOM camera board (N8R8), PCA9685 at 0x40, 12 × MG996R.
+- Parts: Kubina's SpotMicroESP32 with robjk's reinforced shoulders.
+- I2C:
+  - servo bus (`Wire`): SDA 21, SCL 47;
+  - GY-87 IMU on its own bus (`Wire1`): **SDA 11, SCL 10**. MPU6050 at 0x68, BMP180 at 0x77.
+- The GY-87 is mounted upside down. Its roll reads near ±180° raw; the code handles that.
+- A power problem (servo supply sagging) caused a "wrong" stance that looked like bad calibration.
+  It is fixed. Check the servo rail stays ~6 V under load before chasing calibration again.
+- New part: `hardware/print/mods/Shoulder_Joint_Servo_Cap_Extended_circle_horn.stl`.
+  - robjk's extended shoulder cap with a round metal-horn pocket: 20.5 mm across, 2.5 mm plate, 9 mm spline hole.
+  - 4 × M3 clearance holes (3.3 mm) on a 14 mm circle.
+  - Print 4. Not printed or fitted yet.
+
+## Firmware (`firmware/`, PlatformIO)
+
+Run from the repo root with `-d firmware`. Close any open serial monitor (Ctrl+C) before uploading,
+or the upload fails with "port is busy".
+
+```bash
+pio run -d firmware -e i2c_scan -t upload -t monitor    # step 1: both I2C buses
+pio run -d firmware -e calibrate -t upload -t monitor   # step 3: calibration table
+pio run -d firmware -e leg_ik -t upload -t monitor      # step 4: leg IK
+pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
+```
+
+### Calibration (`calibrate`)
+
+- Reference pose: hip 0 (leg straight down), femur 0 (vertical), knee 90.
+- Standing pose: 0 / −58 / 107. Rest pose: 0 / −76 / 136.
+- `pulse = centre + dir × ticksPerDeg × (angle − reference)`.
+- Table in flash (Preferences "servocal", `CAL_VERSION` 2). It overrides `DEFAULT_CAL` in `include/robot_config.h`,
+  unless `DEFAULT_CAL` was edited after the table was saved: then the new defaults load (no `x` needed).
+- `DEFAULT_CAL` and the flash table currently match:
+
+  | Leg | hip | femur | knee |
+  |---|---|---|---|
+  | FL | 306 (+1) | 300 (+1) | 390 (+1) |
+  | FR | **472** (−1) | **322** (−1) | 205 (−1) |
+  | RL | **332** (−1) | **287** (+1) | 390 (+1) |
+  | RR | 345 (+1) | **328** (−1) | 225 (−1) |
+
+  All joints use 2.2 ticks/deg. The rear femurs were moved 22° back on 2026-11-30, because the rear
+  feet stood in front of their shoulders. On 2026-12-03, the angles tuned by eye with `g` at the
+  standing pose were folded into the centres. Older tables: `firmware/calibration_backups.md`.
+- `w` now reads the table back and prints "read back OK" or "saving FAILED".
+- **Common mistake:** `g <deg>` changes only the angle a joint is sent to; `w` does not save it.
+  To change calibration, nudge the centre with `+` / `-` (`++` / `--` for 10) at the pose, then `w`.
+- Level readout:
+  - `i` toggles a live readout of which hips are lower and by how many mm.
+  - `i0` zeroes it and saves the zero in flash.
+  - The readout is relative to the last `i0`, so do `i0` with the body lying flat on the table.
+  - Stop the readout with `i` before typing other commands, or output lines mix with your input.
+
+### Leg IK (`leg_ik`)
+
+- Feet in mm: forward, outward and up from the hip axis. Standing is (−5, 0, −146).
+- Commands:
+  - `leg <fl|fr|rl|rr|all>` selects legs;
+  - `f x y z` goes to a position;
+  - `m dx dy dz` moves by an offset;
+  - `h` stand, `z` rest, `p` print, `o` off.
+- PC test (`firmware/pc_test/leg_kinematics_test.cpp`) passes.
+- Checked on the robot (2026-12-03): each foot lifts and moves forward 30 mm as commanded.
+
+### Stand (`stand`, step 5)
+
+- Moves the whole body with the feet planted: `h` stand, `z` rest, `b <mm>` height,
+  `s <fwd> <left>` shift, `t <roll> <pitch> <yaw>` tilt, `c` centre, `p` print, `o` off.
+- Math in `include/body_kinematics.h`; PC test `firmware/pc_test/body_kinematics_test.cpp` passes.
+- Limits: height 96–190 mm, shift ±50 mm, tilt ±20°. Every move is checked along its whole path.
+- Checked on the robot (2026-12-03): height, tilt, yaw and shift all move the right way.
+
+## Next steps
+
+1. **Fix the GY-87 wiring.** It is not found at startup (it was before). Check VCC/GND and the
+   SDA 11 / SCL 10 jumpers, then run `i2c_scan`.
+2. **Check the GY-87 directions.** Lay the robot flat and `i0`. Then tip the nose down: the readout
+   must say "front … lower", and pressing the left side down must say "left … lower". If both are
+   reversed, set `IMU_YAW_DEG = 180` in `robot_config.h`.
+3. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
+   just inside that, so a bad command cannot stall a servo.
+4. **Step 6/8:** WiFi control of the body pose, then IMU levelling in `stand` (pitch and roll from
+   the GY-87, same sign convention as `t`).
+5. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
+   still have the star pocket; make circle-horn versions if the knees and femurs get metal horns too.
+
+## Conventions
+
+- C++: LLVM style, `uvx clang-format -i` on changed `.cpp` / `.h` files before committing.
+- Code should be readable: descriptive names, math explained in comments.
+- Commits:
+  - author Ebrahim Haji;
+  - no AI co-author lines, no emojis;
+  - commit to `main`, no pull requests.
+- Docs: `firmware/docs/leg_kinematics.pdf` explains the IK, the calibration math and the reference pose.

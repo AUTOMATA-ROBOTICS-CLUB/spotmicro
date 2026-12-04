@@ -15,7 +15,7 @@ pio run -e i2c_scan -t upload -t monitor      # step 1
 pio run -e servo_tool -t upload -t monitor    # step 2
 pio run -e calibrate -t upload -t monitor     # step 3
 pio run -e leg_ik -t upload -t monitor        # step 4
-pio run -e stand -t upload -t monitor         # step 5
+pio run -e robot -t upload -t monitor         # steps 5-7
 ```
 
 If the serial monitor stays empty and you're using the board's native USB port, uncomment
@@ -41,9 +41,9 @@ clang-format -i src/*.cpp include/*.h     # or: uvx clang-format -i ...
 | 2 | **Servos by hand**: move any servo from the serial monitor at 50 Hz | ✅ `servo_tool` | `peripherals/drivers/pca9685.h` |
 | 3 | **Calibration table**: channel, centre, direction, ticks/degree per servo, saved in flash (Preferences) | ✅ `calibrate` | `peripherals/servo_controller.h` |
 | 4 | **One leg**: inverse kinematics puts a foot where you ask | ✅ `leg_ik` | `include/kinematics.h` (`legIK`) |
-| 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | ✅ `stand` | `motion_states/stand_state.h`, `rest_state.h` |
-| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `stand` (web page tested; PC keys not yet) | `src/main.cpp`, `app/` |
-| 7 | **Walk**: trot gait (stance + Bezier swing) | | `motion_states/walk_state.h` |
+| 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | ✅ `robot` | `motion_states/stand_state.h`, `rest_state.h` |
+| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `robot` (web page tested; PC keys not yet) | `src/main.cpp`, `app/` |
+| 7 | **Walk**: trot gait (stance + Bezier swing) | ✅ `robot` | `motion_states/walk_state.h` |
 | 8 | **Balance**: IMU levelling | | `peripherals/imu.h` |
 
 Test the math of steps 4, 5 and 7 in `../simulation` first: it models this robot with the same
@@ -109,9 +109,9 @@ Standing is about (−5, 0, −146). Feet move in a straight line.
 | `h` / `z` | stand / rest |
 | `p` / `o` | print positions and joint angles / outputs off |
 
-## stand commands
+## robot commands
 
-The body moves; the feet stay planted where they stand (`include/body_kinematics.h`). Moves run at
+`robot` (until step 7 this program was `stand`) stands and walks. Standing, the body moves; the feet stay planted where they stand (`include/body_kinematics.h`). Moves run at
 `SHIFT_SPEED_MM_S` and `TURN_SPEED_DEG_S`, and every part of a move arrives together. A move is
 checked all the way along before it starts; if a leg would run out of reach or past a servo's safe
 range, nothing moves.
@@ -123,13 +123,23 @@ range, nothing moves.
 | `s <fwd> <left>` | shift the body over the feet, ±50 mm |
 | `t <roll> <pitch> <yaw>` | tilt, ±20°: pitch + = nose up, roll + = right side down, yaw + = nose left |
 | `c` | centre: no shift or tilt, same height |
-| `p` / `o` | print the pose, feet and joint angles / outputs off |
+| `w <fwd> <left> <turn>` | walk: stride per step cycle, ±60 mm forward, ±30 mm sideways, ±15° turn (+ = left); `w` alone stops |
+| `g <mm> <per s>` | gait: step height 5–40 mm (starts at 20), step cycles per second 0.5–2.5 (starts at 1) |
+| `p` / `o` | print the pose, gait, feet and joint angles / outputs off |
 
-**WiFi control (step 6).** `stand` runs the "RobotController" access point (`src/wifi.h`). Join it,
+**Walking (step 7)** is a trot (`include/gait.h`): diagonal legs step together, each foot is on the
+ground 3/4 of the cycle, and the swing and stance curves are Leika's, the same as the simulator's.
+The stride eases to the one asked for at 40 mm/s (10°/s for turning), so starting and stopping are
+gradual. Once the stride is back to zero, the feet stop at the next moment all four are down. `h`
+and `z` also stop walking. A stride is checked over a whole step cycle before it is used; if a foot
+runs out of reach while walking, the robot slows to a stop. The body pose (`b`, `s`, `t`) still
+applies while walking.
+
+**WiFi control (step 6).** `robot` runs the "RobotController" access point (`src/wifi.h`). Join it,
 then either:
 
-- open **http://192.168.4.1/** on a phone or laptop: Stand / Rest / Centre / Off buttons and
-  sliders for height, shift and tilt (`src/stand_page.h`); or
+- open **http://192.168.4.1/** on a phone or laptop: Stand / Rest / Centre / Off buttons, walk
+  sliders with a Stop button, and sliders for height, shift, tilt and the gait (`src/robot_page.h`); or
 - run the Linux client `src/pc_controller.cpp` (keyboard or DualSense):
 
 | Key | Action |
@@ -140,11 +150,16 @@ then either:
 | `w` / `s` | nose up / down 2° (DualSense: R2 / L2) |
 | `a` / `d` | left / right side down 2° |
 | `q` / `e` | turn the nose left / right 2° |
+| `i` / `k` | walk: stride 10 mm more forward / back |
+| `j` / `l` | walk: stride 10 mm more left / right |
+| `n` / `m` | walk: turn 5° more left / right |
+| space | stop walking |
 
 Both send the same commands as the serial monitor, which keeps working alongside.
 
-PC test of the body math (from `firmware/`):
+PC tests of the body and gait math (from `firmware/`):
 
 ```bash
 g++ -std=c++17 -Wall -I include -o pc_test/body_kinematics_test pc_test/body_kinematics_test.cpp && pc_test/body_kinematics_test
+g++ -std=c++17 -Wall -I include -o pc_test/gait_test pc_test/gait_test.cpp && pc_test/gait_test
 ```

@@ -68,7 +68,7 @@ bool isKeyboard(int fd) {
 }
 
 // Keys the robot knows (onKey() in calibrate_keys.h for calibrate, in
-// stand.cpp for stand).
+// robot.cpp for robot).
 void printKeyboardHelp(void) {
   std::cout << "\nKeyboard controls, calibrate (same letters as its "
                "commands):\n"
@@ -84,13 +84,17 @@ void printKeyboardHelp(void) {
                "  o                outputs off (servos limp)\n"
                "  ?                help (on the robot's serial monitor)\n"
                "g, k, t and m need a number: use the serial monitor.\n"
-               "\nKeyboard controls, stand:\n"
+               "\nKeyboard controls, robot:\n"
                "  h / z / c / o    stand / rest / centre / off\n"
                "  arrows           shift the body 5 mm\n"
                "  pgup / pgdn      body 5 mm higher / lower\n"
                "  w / s            nose up / down 2 deg\n"
                "  a / d            left / right side down 2 deg\n"
                "  q / e            turn the nose left / right 2 deg\n"
+               "  i / k            walk: stride 10 mm more forward / back\n"
+               "  j / l            walk: stride 10 mm more left / right\n"
+               "  n / m            walk: turn 5 deg more left / right\n"
+               "  space            stop walking\n"
                "  p                print the pose\n"
                "\n  esc / ctrl+c     quit\n\n";
 }

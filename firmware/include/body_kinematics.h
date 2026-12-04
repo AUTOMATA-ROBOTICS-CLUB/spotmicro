@@ -98,11 +98,10 @@ inline Vector3 groundToBody(const Vector3 &v, const BodyPose &pose) {
   return {forward3, left3, up3};
 }
 
-// The foot position, in the leg frame, that puts the body in `pose` with the
-// foot standing at groundFoot(leg, footForward).
-inline FootPosition footForPose(int leg, const BodyPose &pose,
-                                float footForward) {
-  Vector3 foot = groundFoot(leg, footForward);
+// The foot position, in the leg frame, for a foot at `foot` (ground frame)
+// with the body in `pose`.
+inline FootPosition footInLegFrame(int leg, const BodyPose &pose,
+                                   const Vector3 &foot) {
   // From the body centre to the foot, in the ground frame...
   Vector3 bodyToFoot = {foot.forward - pose.forward, foot.left - pose.left,
                         foot.up - pose.height};
@@ -111,4 +110,11 @@ inline FootPosition footForPose(int leg, const BodyPose &pose,
   Vector3 origin = legOrigin(leg);
   return {inBody.forward - origin.forward,
           LEG_SIDE[leg] * (inBody.left - origin.left), inBody.up - origin.up};
+}
+
+// The foot position, in the leg frame, that puts the body in `pose` with the
+// foot standing at groundFoot(leg, footForward).
+inline FootPosition footForPose(int leg, const BodyPose &pose,
+                                float footForward) {
+  return footInLegFrame(leg, pose, groundFoot(leg, footForward));
 }

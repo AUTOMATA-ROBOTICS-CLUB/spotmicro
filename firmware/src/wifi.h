@@ -3,7 +3,7 @@
 // presses from the Linux client (src/pc_controller.cpp) as 4-byte big-endian
 // evdev key codes. Each program says what a key does by defining
 //   void onKey(int32_t code);
-// (calibrate_keys.h for calibrate, stand.cpp for stand).
+// (calibrate_keys.h for calibrate, robot.cpp for robot).
 
 #include <WiFi.h>
 #include <WiFiUdp.h>

@@ -1,15 +1,16 @@
 #pragma once
-// The web page stand serves at http://192.168.4.1/ on its WiFi access point.
-// Each button and slider sends the matching serial command to /cmd (e.g.
-// "b 150", "t 0 5 0"); the reply is the body pose the robot is heading for,
-// plus any message, such as a move refused for being out of reach.
+// The web page the robot serves at http://192.168.4.1/ on its WiFi access
+// point. Each button and slider sends the matching serial command to /cmd
+// (e.g. "b 150", "t 0 5 0", "w 30 0 0"); the reply is the body pose and
+// stride the robot is heading for, plus any message, such as a move refused
+// for being out of reach.
 
-static const char STAND_PAGE[] = R"html(<!doctype html>
+static const char ROBOT_PAGE[] = R"html(<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SpotMicro stand</title>
+<title>SpotMicro</title>
 <style>
   :root { --bg: #f4f4f2; --card: #fff; --text: #1d1d1b; --muted: #6b6b66;
           --accent: #2f6f4f; --warn: #a33a2a; --line: #dcdcd6; }
@@ -31,6 +32,7 @@ static const char STAND_PAGE[] = R"html(<!doctype html>
            cursor: pointer; }
   button.main { background: var(--accent); border-color: var(--accent);
                 color: var(--bg); }
+  button.stop { width: 100%; margin-top: 12px; }
   section { background: var(--card); border: 1px solid var(--line);
             border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
   h2 { font-size: 14px; margin: 0 0 6px; color: var(--muted);
@@ -43,7 +45,7 @@ static const char STAND_PAGE[] = R"html(<!doctype html>
 </head>
 <body>
 <main>
-  <h1>SpotMicro stand</h1>
+  <h1>SpotMicro</h1>
   <p id="status">connecting...</p>
   <div class="buttons">
     <button class="main" data-cmd="h">Stand</button>
@@ -51,6 +53,16 @@ static const char STAND_PAGE[] = R"html(<!doctype html>
     <button data-cmd="c">Centre</button>
     <button data-cmd="o">Off</button>
   </div>
+  <section>
+    <h2>Walk <small>per step</small></h2>
+    <label><span>Forward</span><span id="walkForward-value"></span>
+      <input type="range" id="walkForward" step="5" data-group="w"></label>
+    <label><span>Sideways <small>+ left</small></span><span id="walkLeft-value"></span>
+      <input type="range" id="walkLeft" step="5" data-group="w"></label>
+    <label><span>Turn <small>+ left</small></span><span id="walkTurn-value"></span>
+      <input type="range" id="walkTurn" step="1" data-group="w"></label>
+    <button class="stop" data-cmd="w">Stop walking</button>
+  </section>
   <section>
     <h2>Height</h2>
     <label><span>Body height</span><span id="height-value"></span>
@@ -72,11 +84,21 @@ static const char STAND_PAGE[] = R"html(<!doctype html>
     <label><span>Yaw <small>+ nose left</small></span><span id="yaw-value"></span>
       <input type="range" id="yaw" step="0.5" data-group="t"></label>
   </section>
+  <section>
+    <h2>Gait</h2>
+    <label><span>Step height</span><span id="stepHeight-value"></span>
+      <input type="range" id="stepHeight" step="1" data-group="g"></label>
+    <label><span>Steps per second</span><span id="stepRate-value"></span>
+      <input type="range" id="stepRate" step="0.1" data-group="g"></label>
+  </section>
 </main>
 <script>
-const fields = ["height", "forward", "left", "roll", "pitch", "yaw"];
-const units = {height: " mm", forward: " mm", left: " mm",
-               roll: "°", pitch: "°", yaw: "°"};
+const fields = ["walkForward", "walkLeft", "walkTurn", "height", "forward",
+                "left", "roll", "pitch", "yaw", "stepHeight", "stepRate"];
+const units = {walkForward: " mm", walkLeft: " mm", walkTurn: "°",
+               height: " mm", forward: " mm", left: " mm", roll: "°",
+               pitch: "°", yaw: "°", stepHeight: " mm",
+               stepRate: "/s"};
 const slider = id => document.getElementById(id);
 const status = document.getElementById("status");
 
@@ -87,8 +109,10 @@ function showValue(id) {
 // The serial command for a slider group, from the current slider values.
 function groupCommand(group) {
   const v = id => slider(id).value;
+  if (group === "w") return "w " + v("walkForward") + " " + v("walkLeft") + " " + v("walkTurn");
   if (group === "b") return "b " + v("height");
   if (group === "s") return "s " + v("forward") + " " + v("left");
+  if (group === "g") return "g " + v("stepHeight") + " " + v("stepRate");
   return "t " + v("roll") + " " + v("pitch") + " " + v("yaw");
 }
 
@@ -108,25 +132,32 @@ async function send(cmd, syncSliders) {
   if (waiting) { const [c, s] = waiting; waiting = null; send(c, s); }
 }
 
+function setRange(id, min, max) { slider(id).min = min; slider(id).max = max; }
+
 // Shows the robot's reply. Sliders are set from it after a button, or when a
-// move was refused, so they always show where the body is really going.
+// command was refused, so they always show what the robot is really doing.
 function show(state, syncSliders) {
-  slider("height").min = state.limits.minHeight;
-  slider("height").max = state.limits.maxHeight;
-  for (const id of ["forward", "left"]) {
-    slider(id).min = -state.limits.shift; slider(id).max = state.limits.shift;
-  }
-  for (const id of ["roll", "pitch", "yaw"]) {
-    slider(id).min = -state.limits.tilt; slider(id).max = state.limits.tilt;
-  }
+  const l = state.limits;
+  setRange("walkForward", -l.stride, l.stride);
+  setRange("walkLeft", -l.sideStride, l.sideStride);
+  setRange("walkTurn", -l.turn, l.turn);
+  setRange("height", l.minHeight, l.maxHeight);
+  for (const id of ["forward", "left"]) setRange(id, -l.shift, l.shift);
+  for (const id of ["roll", "pitch", "yaw"]) setRange(id, -l.tilt, l.tilt);
+  setRange("stepHeight", l.minStepHeight, l.maxStepHeight);
+  setRange("stepRate", l.minStepRate, l.maxStepRate);
   if (syncSliders || state.message) {
     for (const id of fields) { slider(id).value = state[id]; showValue(id); }
   }
   if (state.message) {
     status.textContent = state.message;
     status.className = "warn";
+  } else if (!state.on) {
+    status.textContent = "servos off - press Stand";
+    status.className = "";
   } else {
-    status.textContent = state.on ? "standing by" : "servos off - press Stand";
+    const walking = state.walkForward || state.walkLeft || state.walkTurn;
+    status.textContent = walking ? "walking" : "standing";
     status.className = "";
   }
 }

@@ -26,7 +26,7 @@ or the upload fails with "port is busy".
 pio run -d firmware -e i2c_scan -t upload -t monitor    # step 1: both I2C buses
 pio run -d firmware -e calibrate -t upload -t monitor   # step 3: calibration table
 pio run -d firmware -e leg_ik -t upload -t monitor      # step 4: leg IK
-pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
+pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi, walk
 ```
 
 ### Calibration (`calibrate`)
@@ -68,7 +68,7 @@ pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
 - PC test (`firmware/pc_test/leg_kinematics_test.cpp`) passes.
 - Checked on the robot (2026-12-03): each foot lifts and moves forward 30 mm as commanded.
 
-### Stand (`stand`, step 5)
+### Robot (`robot`, steps 5-7; was `stand` before step 7)
 
 - Moves the whole body with the feet planted: `h` stand, `z` rest, `b <mm>` height,
   `s <fwd> <left>` shift, `t <roll> <pitch> <yaw>` tilt, `c` centre, `p` print, `o` off.
@@ -78,6 +78,11 @@ pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
 - WiFi control (step 6): join the "RobotController" AP, then open http://192.168.4.1/ (buttons and
   sliders) or run `src/pc_controller.cpp` (keys: arrows shift, PgUp/PgDn height, W/S pitch,
   A/D roll, Q/E yaw). The web page works on the robot (2026-12-03); the keys are not tried yet.
+- Walk (step 7): a trot, `include/gait.h` (Leika's curves, matched against the simulator in
+  `pc_test/gait_test.cpp`). `w <fwd> <left> <turn>` per step cycle (±60 mm, ±30 mm, ±15°), `w` stops,
+  `g <mm> <per s>` step height and rate (start 20 mm, 1/s). Web page: Walk sliders + Stop; keys:
+  I/K, J/L, N/M, space. Walks forward, sideways and turns on the robot (2026-12-03); the keys are
+  not tried yet.
 
 ## Next steps
 
@@ -88,10 +93,11 @@ pio run -d firmware -e stand -t upload -t monitor       # step 5: body pose
    reversed, set `IMU_YAW_DEG = 180` in `robot_config.h`.
 3. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
    just inside that, so a bad command cannot stall a servo.
-4. **Try the `pc_controller` keys** with `stand`.
-5. **Step 7/8:** trot gait, then IMU levelling in `stand` (pitch and roll from the GY-87, same
+4. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
+5. **Try the `pc_controller` keys** with `robot`.
+6. **Step 8:** IMU levelling in `robot` (pitch and roll from the GY-87, same
    sign convention as `t`).
-6. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
+7. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
    still have the star pocket; make circle-horn versions if the knees and femurs get metal horns too.
 
 ## Conventions

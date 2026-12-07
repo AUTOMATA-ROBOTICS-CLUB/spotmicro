@@ -34,7 +34,7 @@ The shoulder cover and extended servo cap are symmetric, so the same print fits 
 
 | Part | Qty | Notes |
 |---|---|---|
-| ESP32-S3 WROOM camera board (N8R8) | 1 | |
+| ESP32-S3 WROOM camera board (N16R8) | 1 | 2 × 20 pins; photos in `pcb/esp32_pic/` |
 | PCA9685 16-channel servo driver | 1 | address 0x40 |
 | MG996R servo, **180°**, metal gear | 12 (+2 spares) | not the "360°" continuous-rotation version |
 | SZBK07 20 A buck converter | 1 | **servo power**, set to ~6.0 V (MG996R max is 7.2 V) |
@@ -52,6 +52,8 @@ legs, 4 for the shoulder covers).
 
 ## Wiring
 
+A main board that replaces this wiring (and the printed plate) is being designed in `pcb/`.
+
 **ESP32-S3 → PCA9685** (I2C):
 
 | PCA9685 | ESP32-S3 |
@@ -62,14 +64,16 @@ legs, 4 for the shoulder covers).
 | SCL | **GPIO47** |
 | OE, header V+ | not connected |
 
-**GY-87 IMU** on its own I2C bus (MPU6050 at 0x68; mount it flat, X arrow forward):
+**GY-87 IMU** on its own I2C bus (MPU6050 at 0x68; mount it flat, X arrow forward). Not on
+GPIO 4–13 or 15–18: those are the camera's pins (underlined on the board), and the camera holds
+them while it is plugged in:
 
 | GY-87 | ESP32-S3 |
 |---|---|
 | VCC_IN | 5V (or VCC_3.3 to 3V3) |
 | GND | GND |
-| SDA | **GPIO11** |
-| SCL | **GPIO10** |
+| SDA | **GPIO41** |
+| SCL | **GPIO42** |
 
 **Power:**
 

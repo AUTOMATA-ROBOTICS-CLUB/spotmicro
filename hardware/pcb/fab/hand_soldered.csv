@@ -1,0 +1,30 @@
+Reference,Value,What to buy
+J1,XT60PW-M battery,"XT60PW-M (right-angle PCB male), LCSC C98732"
+F1,ATO fuse 15A,Littelfuse 178.6165.0002 ATO fuse holder + 15 A blade fuse
+J2,SWITCH,solder pad: 14 AWG silicone wire
+J3,SWITCH,solder pad: 14 AWG silicone wire
+J4,SZBK07 IN+,solder pad: 14 AWG silicone wire
+J5,SZBK07 IN-,solder pad: 14 AWG silicone wire
+J6,SZBK07 OUT+,solder pad: 14 AWG silicone wire
+J7,SZBK07 OUT-,solder pad: 14 AWG silicone wire
+C11,1000uF 10V,"1000 uF 10 V (or 16 V) electrolytic, 10 mm, 5 mm pitch"
+C12,1000uF 10V,"1000 uF 10 V (or 16 V) electrolytic, 10 mm, 5 mm pitch"
+U3,ESP32-S3 WROOM CAM,"2 x female header 1x20, 2.54 mm"
+U4,GY-87,"female header 1x8, 2.54 mm"
+J8,OLED I2C,"male header 1x4, 2.54 mm"
+J10,servo 0,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J11,servo 1,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J12,servo 2,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J13,servo 3,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J14,servo 4,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J15,servo 5,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J16,servo 6,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J17,servo 7,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J18,servo 8,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J19,servo 9,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J20,servo 10,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J21,servo 11,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J22,servo 12,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J23,servo 13,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J24,servo 14,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"
+J25,servo 15,"male header 1x3, 2.54 mm (or one 3 x 20 strip)"

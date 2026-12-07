@@ -1,0 +1,196 @@
+(footprint "SZBK07_Mount"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "SZBK07 20 A buck module, M3 standoffs")
+	(property "Reference" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "1d7186ad-c2a5-4061-a127-25dc909d4d90")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "65eade04-ead0-4392-939d-f1b917170004")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "a392c188-2b90-466a-a8aa-321b6efae258")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "29faf1aa-d673-4e34-bac2-00ae722cb2fd")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr exclude_from_pos_files exclude_from_bom)
+	(fp_line
+		(start -23 -30)
+		(end 23 -30)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "b6c293e0-47e0-4340-b3f0-695624a6105f")
+	)
+	(fp_line
+		(start -23 30)
+		(end -23 -30)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "a5429b78-c580-48ca-8bca-b9092c7db031")
+	)
+	(fp_line
+		(start 23 -30)
+		(end 23 30)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "610370f8-02a3-4608-9ea7-0194ac9112d0")
+	)
+	(fp_line
+		(start 23 30)
+		(end -23 30)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "408b3786-c4d5-4ac5-8dee-8792f57e96e0")
+	)
+	(fp_line
+		(start -23 -30)
+		(end 23 -30)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "9316a5e5-0c63-4631-a00b-fb4c1e4ec9b0")
+	)
+	(fp_line
+		(start -23 30)
+		(end -23 -30)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "96bf8346-257a-40a6-bda3-aa34bec3929a")
+	)
+	(fp_line
+		(start 23 -30)
+		(end 23 30)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "4f161069-2c59-4e98-8cf8-85ed2b69f4dd")
+	)
+	(fp_line
+		(start 23 30)
+		(end -23 30)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "81879532-2402-41d0-9fa6-a4db4dda92e6")
+	)
+	(fp_text user "fit the LiPo bracket screw first"
+		(at 0 3 0)
+		(layer "F.SilkS")
+		(uuid "6512f6b2-c33b-4741-a8a5-2fbed6354bbb")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "SZBK07 on M3 standoffs"
+		(at 0 0 0)
+		(layer "F.SilkS")
+		(uuid "e9b26c4b-246d-4ad3-a8a5-ceb0372da80b")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.224999)
+			)
+		)
+	)
+	(pad "" np_thru_hole circle
+		(at -19.5 -26.75)
+		(size 3.2 3.2)
+		(drill 3.2)
+		(layers "*.Cu" "*.Mask")
+		(uuid "6e0ae230-dd62-42b6-8104-8d92bae77e0b")
+	)
+	(pad "" np_thru_hole circle
+		(at -19.5 26.75)
+		(size 3.2 3.2)
+		(drill 3.2)
+		(layers "*.Cu" "*.Mask")
+		(uuid "4b669b27-7444-46ba-9903-3724ec3d6e92")
+	)
+	(pad "" np_thru_hole circle
+		(at 19.5 -26.75)
+		(size 3.2 3.2)
+		(drill 3.2)
+		(layers "*.Cu" "*.Mask")
+		(uuid "99e05b9b-a30e-46e9-a7d6-2b9b703dc3d8")
+	)
+	(pad "" np_thru_hole circle
+		(at 19.5 26.75)
+		(size 3.2 3.2)
+		(drill 3.2)
+		(layers "*.Cu" "*.Mask")
+		(uuid "e7934f89-bce4-4fae-b369-72361c99a347")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/spotmicro.3dshapes/szbk07.wrl"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

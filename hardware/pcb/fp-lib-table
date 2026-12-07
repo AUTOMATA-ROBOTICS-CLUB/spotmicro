@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "spotmicro")(type "KiCad")(uri "${KIPRJMOD}/spotmicro.pretty")(options "")(descr "SpotMicro main board parts"))
+)

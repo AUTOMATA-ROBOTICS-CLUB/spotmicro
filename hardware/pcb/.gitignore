@@ -1,0 +1,9 @@
+# Freerouting's working files and KiCad's per-user view settings
+routing/
+*.kicad_prl
+*-backups/
+# The loose gerbers (fab/gerbers_jlcpcb.zip holds the same files)
+fab/gerbers/
+# KiCad's footprint cache and Python's (make_models.py imports make_board.py)
+fp-info-cache
+__pycache__/

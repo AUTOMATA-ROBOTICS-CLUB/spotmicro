@@ -86,15 +86,16 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
 
 ## Next steps
 
-1. **Fix the GY-87 wiring.** It is not found at startup (it was before). Move its SDA/SCL jumpers
-   to GPIO 41 / 42 (11 and 10 are camera pins, the likely cause), then run `i2c_scan`.
+1. ~~**Fix the GY-87 wiring.**~~ Done (2026-12-07): on GPIO 41 / 42, `i2c_scan` finds the MPU6050
+   (0x68) and BMP180 (0x77).
 2. **Check the GY-87 directions.** Lay the robot flat and `i0`. Then tip the nose down: the readout
    must say "front … lower", and pressing the left side down must say "left … lower". If both are
    reversed, set `IMU_YAW_DEG = 180` in `robot_config.h`.
 3. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
    just inside that, so a bad command cannot stall a servo.
 4. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
-5. **Try the `pc_controller` keys** with `robot`.
+5. **Try `pc_controller`** with `robot`: the keyboard keys, and the DualSense (right stick walks
+   and turns, d-pad shifts, buttons as in the firmware README). Not tried on the robot yet.
 6. **Step 8:** IMU levelling in `robot` (pitch and roll from the GY-87, same
    sign convention as `t`).
 7. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)

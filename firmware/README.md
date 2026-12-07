@@ -140,12 +140,13 @@ then either:
 
 - open **http://192.168.4.1/** on a phone or laptop: Stand / Rest / Centre / Off buttons, walk
   sliders with a Stop button, and sliders for height, shift, tilt and the gait (`src/robot_page.h`); or
-- run the Linux client `src/pc_controller.cpp` (keyboard or DualSense):
+- run the Linux client `src/pc_controller.cpp` with the keyboard or a gamepad (DualSense). It uses
+  a gamepad if one is connected (`./pc_controller keyboard` for the keyboard anyway):
 
 | Key | Action |
 |---|---|
 | `h` / `z` / `c` / `o` | stand / rest / centre / off (DualSense: Cross / Circle / Triangle / Square) |
-| arrows | shift the body 5 mm |
+| arrows | shift the body 5 mm (DualSense: d-pad) |
 | `PgUp` / `PgDn` | body 5 mm higher / lower (DualSense: R1 / L1) |
 | `w` / `s` | nose up / down 2° (DualSense: R2 / L2) |
 | `a` / `d` | left / right side down 2° |
@@ -153,9 +154,20 @@ then either:
 | `i` / `k` | walk: stride 10 mm more forward / back |
 | `j` / `l` | walk: stride 10 mm more left / right |
 | `n` / `m` | walk: turn 5° more left / right |
-| space | stop walking |
+| space | stop walking (DualSense: PS button) |
+| DualSense right stick | up / down: walk forward / back, left / right: turn (full stick = 60 mm, 15°) |
 
-Both send the same commands as the serial monitor, which keeps working alongside.
+The left stick is not used (ours drifts), so sideways walking is on the keys and the web page only.
+The client repeats the stick's stride every 100 ms while it is pushed; if the robot hears nothing
+for 0.5 s (WiFi lost, client closed), it stops walking.
+
+Build and run the client (from `firmware/`):
+
+```bash
+g++ -std=c++17 -Wall -o src/pc_controller src/pc_controller.cpp && sudo src/pc_controller
+```
+
+They all send the same commands as the serial monitor, which keeps working alongside.
 
 PC tests of the body and gait math (from `firmware/`):
 

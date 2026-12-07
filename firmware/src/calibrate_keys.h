@@ -16,8 +16,8 @@ static void stepJoint(int delta) {
 }
 
 // Linux evdev key codes (EV_KEY). Keyboard letters run the calibrate command
-// of the same letter; the DualSense sends its shoulder and menu buttons. The
-// d-pad and sticks are EV_ABS, so they are not sent.
+// of the same letter; the DualSense sends its shoulder and menu buttons, and
+// its d-pad as the arrow keys.
 void onKey(int32_t code) {
   switch (code) {
   // ---- Keyboard ----
@@ -120,3 +120,6 @@ void onKey(int32_t code) {
     break;
   }
 }
+
+// The gamepad's sticks walk the robot; calibrate doesn't walk.
+void onStride(float, float, float) {}

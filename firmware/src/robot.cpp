@@ -40,9 +40,10 @@
 // WiFi control: the robot runs the "RobotController" access point (wifi.h).
 // Join it and either
 //   - open http://192.168.4.1/ for buttons and sliders (robot_page.h), or
-//   - run the Linux client (src/pc_controller.cpp) and use the keys in
-//     onKey() below.
-// Both send the same commands as the serial monitor.
+//   - run the Linux client (src/pc_controller.cpp) with the keyboard (keys
+//     in onKey() below) or a gamepad (buttons in onKey(), sticks in
+//     onStride()).
+// They send the same commands as the serial monitor.
 
 #include <Adafruit_PWMServoDriver.h>
 #include <Arduino.h>
@@ -93,6 +94,10 @@ constexpr float KEY_SHIFT_MM = 5.0f;
 constexpr float KEY_TILT_DEG = 2.0f;
 constexpr float KEY_STRIDE_MM = 10.0f;
 constexpr float KEY_TURN_DEG = 5.0f;
+// The gamepad's stick stride is repeated every 100 ms while a stick is
+// pushed; if nothing arrives for this long (WiFi lost, client closed), the
+// robot stops walking.
+constexpr uint32_t STICK_TIMEOUT_MS = 500;
 
 // ---- State ------------------------------------------------------------------
 
@@ -117,6 +122,9 @@ float stepHeight = START_STEP_HEIGHT_MM, stepRate = START_STEP_RATE_HZ;
 // the calibration's standing and rest poses (set in setup()).
 float footForward, standHeight, restHeight;
 uint32_t lastUpdateMs = 0;
+// The last stride from the gamepad's sticks, and when it arrived.
+Stride stickStride = {0, 0, 0};
+uint32_t lastStickMs = 0;
 
 // ---- Body pose helpers ------------------------------------------------------
 
@@ -594,7 +602,7 @@ void onKey(int32_t code) {
   case 57: // Space -> stop walking
     return handle("w");
 
-  // ---- DualSense ----
+  // ---- DualSense (the d-pad comes as the arrow keys) ----
   case 304: // Cross -> stand
     return handle("h");
   case 305: // Circle -> rest
@@ -611,8 +619,38 @@ void onKey(int32_t code) {
     return nudge(0, 0, 0, 0, -deg, 0);
   case 313: // R2 -> nose up
     return nudge(0, 0, 0, 0, deg, 0);
+  case 316: // PS button -> stop walking
+    return handle("w");
   default:
     Serial.printf("unmapped key %ld\n", (long)code);
+  }
+}
+
+// ---- WiFi: Linux client gamepad sticks --------------------------------------
+
+// A stride from the gamepad's sticks (see wifi.h). It is repeated every 100 ms
+// while a stick is pushed, so only a change is acted on (and printed).
+void onStride(float forward, float left, float turn) {
+  Stride target = {forward, left, turn};
+  lastStickMs = millis();
+  if (target.forward == stickStride.forward &&
+      target.left == stickStride.left && target.turn == stickStride.turn)
+    return;
+  stickStride = target;
+  if (!legsOn)
+    return (void)Serial.println("the legs are off - Cross to stand");
+  walk(target, Serial);
+}
+
+// Every loop: stops walking if the sticks were pushed but their stride
+// stopped arriving.
+void checkStick() {
+  if (isStill(stickStride) || millis() - lastStickMs < STICK_TIMEOUT_MS)
+    return;
+  stickStride = {0, 0, 0};
+  if (!isStill(strideTarget)) {
+    Serial.println("gamepad silent: stopping");
+    strideTarget = {0, 0, 0};
   }
 }
 
@@ -735,6 +773,7 @@ void loop() {
     }
   }
   udpLoop();
+  checkStick();
   server.handleClient();
   if (millis() - lastUpdateMs >= UPDATE_MS) {
     lastUpdateMs = millis();

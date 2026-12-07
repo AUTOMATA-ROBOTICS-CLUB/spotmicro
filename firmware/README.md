@@ -161,11 +161,15 @@ The left stick is not used (ours drifts), so sideways walking is on the keys and
 The client repeats the stick's stride every 100 ms while it is pushed; if the robot hears nothing
 for 0.5 s (WiFi lost, client closed), it stops walking.
 
-Build and run the client (from `firmware/`):
+Build and run the client (from `firmware/`). It works on Ubuntu 24.04 and newer; install the
+compiler first if needed (`sudo apt install g++`), and build it on the computer that runs it, since
+a binary built on a newer Ubuntu won't start on an older one:
 
 ```bash
 g++ -std=c++17 -Wall -o src/pc_controller src/pc_controller.cpp && sudo src/pc_controller
 ```
+
+Pair the DualSense first (Settings > Bluetooth; hold Create and PS until the light bar flashes).
 
 They all send the same commands as the serial monitor, which keeps working alongside.
 

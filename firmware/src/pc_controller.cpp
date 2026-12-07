@@ -9,6 +9,10 @@
 //     the stick is pushed, so the robot stops if it stops hearing from us.
 //     The left stick is not used: ours drifts.
 //
+// Works on Ubuntu 24.04 and newer (needs g++ with C++17, and Linux 5.12 or
+// newer for the DualSense driver). Build it on the computer that runs it: a
+// binary built on a newer Ubuntu won't start on an older one.
+//
 // Build: g++ -std=c++17 -Wall -o pc_controller pc_controller.cpp
 // Run:   join the robot's WiFi AP, then sudo ./pc_controller (or add
 //        yourself to the input group to drop the sudo). It uses a gamepad if
@@ -23,6 +27,7 @@
 #include <cstdio>
 #include <cstring>
 #include <fcntl.h>
+#include <initializer_list>
 #include <iostream>
 #include <linux/input.h>
 #include <map>

@@ -77,8 +77,9 @@ void scan() {
       Serial.println("  SDA and SCL are the other way round: swap "
                      "IMU_SDA_PIN and IMU_SCL_PIN in robot_config.h");
     else
-      Serial.println("  nothing either way: check the GY-87's VCC and GND, "
-                     "and that its SDA/SCL go to GPIO10/11");
+      Serial.printf("  nothing either way: check the GY-87's VCC and GND, "
+                    "and that its SDA/SCL go to GPIO%d/%d\n",
+                    IMU_SDA_PIN, IMU_SCL_PIN);
     Wire1.end();
     Wire1.begin(IMU_SDA_PIN, IMU_SCL_PIN);
   }

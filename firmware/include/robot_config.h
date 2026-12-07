@@ -9,12 +9,14 @@
 #ifndef SCL_PIN
 #define SCL_PIN 47
 #endif
-// GY-87 IMU on its own I2C bus (Wire1).
+// GY-87 IMU on its own I2C bus (Wire1). Not on GPIO 4-13 or 15-18: those are
+// the camera's pins (underlined on the board), and the plugged-in camera
+// holds them.
 #ifndef IMU_SDA_PIN
-#define IMU_SDA_PIN 11
+#define IMU_SDA_PIN 41
 #endif
 #ifndef IMU_SCL_PIN
-#define IMU_SCL_PIN 10
+#define IMU_SCL_PIN 42
 #endif
 
 // ---- PCA9685 servo driver ---------------------------------------------------

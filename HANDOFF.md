@@ -8,7 +8,7 @@ State of the robot and the code after the work up to commit `2fcca8a`, and what 
 - Parts: Kubina's SpotMicroESP32 with robjk's reinforced shoulders.
 - I2C:
   - servo bus (`Wire`): SDA 21, SCL 47;
-  - GY-87 IMU on its own bus (`Wire1`): **SDA 11, SCL 10**. MPU6050 at 0x68, BMP180 at 0x77.
+  - GY-87 IMU on its own bus (`Wire1`): **SDA 41, SCL 42** (moved from 11/10 on 2026-12-03: those are camera pins). MPU6050 at 0x68, BMP180 at 0x77.
 - The GY-87 is mounted upside down. Its roll reads near ±180° raw; the code handles that.
 - A power problem (servo supply sagging) caused a "wrong" stance that looked like bad calibration.
   It is fixed. Check the servo rail stays ~6 V under load before chasing calibration again.
@@ -86,8 +86,8 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
 
 ## Next steps
 
-1. **Fix the GY-87 wiring.** It is not found at startup (it was before). Check VCC/GND and the
-   SDA 11 / SCL 10 jumpers, then run `i2c_scan`.
+1. **Fix the GY-87 wiring.** It is not found at startup (it was before). Move its SDA/SCL jumpers
+   to GPIO 41 / 42 (11 and 10 are camera pins, the likely cause), then run `i2c_scan`.
 2. **Check the GY-87 directions.** Lay the robot flat and `i0`. Then tip the nose down: the readout
    must say "front … lower", and pressing the left side down must say "left … lower". If both are
    reversed, set `IMU_YAW_DEG = 180` in `robot_config.h`.

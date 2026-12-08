@@ -9,7 +9,11 @@ State of the robot and the code after the work up to commit `2fcca8a`, and what 
 - I2C:
   - servo bus (`Wire`): SDA 21, SCL 47;
   - GY-87 IMU on its own bus (`Wire1`): **SDA 41, SCL 42** (moved from 11/10 on 2026-12-03: those are camera pins). MPU6050 at 0x68, BMP180 at 0x77.
-- The GY-87 is mounted upside down. Its roll reads near ±180° raw; the code handles that.
+- Left and right legs: channels 0-2 (front) and 6-8 (rear) are the robot's **right** legs, 3-5 and
+  9-11 its left (swapped in `DEFAULT_CAL` on 2026-12-07; before that the code had them the wrong
+  way round, so roll, yaw, sideways walking and turning were mirrored).
+- The GY-87 is mounted upside down with its X arrow to the robot's left: `IMU_UPSIDE_DOWN = true`,
+  `IMU_YAW_DEG = 90` in `robot_config.h` (2026-12-07; before that, tipping left read as "front").
 - A power problem (servo supply sagging) caused a "wrong" stance that looked like bad calibration.
   It is fixed. Check the servo rail stays ~6 V under load before chasing calibration again.
 - New part: `hardware/print/mods/Shoulder_Joint_Servo_Cap_Extended_circle_horn.stl`.
@@ -83,22 +87,25 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
   `g <mm> <per s>` step height and rate (start 20 mm, 1/s). Web page: Walk sliders + Stop; keys:
   I/K, J/L, N/M, space. Walks forward, sideways and turns on the robot (2026-12-03); the keys are
   not tried yet.
+- DualSense (`pc_controller`): right stick walks forward / back and turns (the left stick drifts,
+  so it is not used), d-pad shifts, Cross / Circle stand / rest, PS stops. The robot stops walking
+  if the stick's stride stops arriving for 0.5 s. Works on the robot (2026-12-07).
 
 ## Next steps
 
 1. ~~**Fix the GY-87 wiring.**~~ Done (2026-12-07): on GPIO 41 / 42, `i2c_scan` finds the MPU6050
    (0x68) and BMP180 (0x77).
-2. **Check the GY-87 directions.** Lay the robot flat and `i0`. Then tip the nose down: the readout
-   must say "front … lower", and pressing the left side down must say "left … lower". If both are
-   reversed, set `IMU_YAW_DEG = 180` in `robot_config.h`.
-3. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
+2. ~~**Check the GY-87 directions.**~~ Done (2026-12-07): upside down, X arrow to the left; the
+   readout says "front … lower" with the nose down and "left … lower" with the left side down.
+3. ~~**Recheck the directions after the left/right swap.**~~ Done (2026-12-07): tilt (`t`), shift
+   (`s`) and turning with the DualSense all go the right way.
+4. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
    just inside that, so a bad command cannot stall a servo.
-4. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
-5. **Try `pc_controller`** with `robot`: the keyboard keys, and the DualSense (right stick walks
-   and turns, d-pad shifts, buttons as in the firmware README). Not tried on the robot yet.
-6. **Step 8:** IMU levelling in `robot` (pitch and roll from the GY-87, same
+5. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
+6. **Try the `pc_controller` keyboard keys** with `robot`. The DualSense works (2026-12-07).
+7. **Step 8:** IMU levelling in `robot` (pitch and roll from the GY-87, same
    sign convention as `t`).
-7. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
+8. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
    still have the star pocket; make circle-horn versions if the knees and femurs get metal horns too.
 
 ## Conventions

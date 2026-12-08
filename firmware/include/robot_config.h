@@ -45,15 +45,19 @@ inline float ticksToMicros(uint16_t ticks) {
 // ---- GY-87 IMU (MPU6050 + HMC5883L + BMP180) --------------------------------
 // MPU6050 address with its AD0 pin low, as wired on the GY-87.
 constexpr uint8_t MPU6050_ADDR = 0x68;
-// How the board is mounted: flat, components up, and its X arrow pointing this
-// many degrees from the robot's forward direction towards its left (0 = X
-// forward, 90 = left, 180 = back, 270 = right). Small mounting tilts don't
-// matter, the 'i0' zero in calibrate removes them.
-constexpr float IMU_YAW_DEG = 0.0f;
+// How the board is mounted: flat, with its X arrow pointing this many degrees
+// from the robot's forward direction towards its left (0 = X forward, 90 =
+// left, 180 = back, 270 = right), and components up or down. Small mounting
+// tilts don't matter, the 'i0' zero in calibrate removes them.
+// Ours (checked 2026-12-07): components down, X arrow to the left. With 0 and
+// components up, tipping the robot left read as "front lower".
+constexpr float IMU_YAW_DEG = 90.0f;
+constexpr bool IMU_UPSIDE_DOWN = true;
 
 // Joint order (index 0-11): each leg is shoulder (hip), upper leg (femur),
-// lower leg (knee). Joint i is on PCA9685 channel i; to use a spare channel,
-// change it in DEFAULT_CAL below.
+// lower leg (knee). Each joint's PCA9685 channel is in DEFAULT_CAL below: the
+// left legs are on channels 3-5 (front) and 9-11 (rear), the right legs on 0-2
+// and 6-8. To use a spare channel, change it there.
 constexpr const char *SERVO_NAMES[SERVO_COUNT] = {
     "FL hip", "FL femur", "FL knee", //
     "FR hip", "FR femur", "FR knee", //
@@ -88,14 +92,16 @@ struct ServoCal {
 // Reference pose measured by hand with servo_tool (2026-11-19, after the RR
 // knee servo was replaced); rear femurs moved 22 deg back (2026-11-30) so the
 // rear feet sit under their shoulders at the standing pose, like the front
-// ones. FR hip, FR femur and RL hip adjusted by eye at the standing pose
+// ones. FL hip, FL femur and RR hip adjusted by eye at the standing pose
 // (2026-12-03). Directions and scales from the earlier calibration
-// (2026-11-13). A table saved to flash overrides this one.
+// (2026-11-13). Left and right swapped on 2026-12-07: the legs on channels
+// 0-2 and 6-8 are on the robot's right, not its left; each servo kept its
+// centre and direction. A table saved to flash overrides this one.
 constexpr ServoCal DEFAULT_CAL[SERVO_COUNT] = {
-    {0, 306, 1, 2.2f},  {1, 300, 1, 2.2f},   {2, 390, 1, 2.2f},   // FL
-    {3, 472, -1, 2.2f}, {4, 322, -1, 2.2f},  {5, 205, -1, 2.2f},  // FR
-    {6, 332, -1, 2.2f}, {7, 287, 1, 2.2f},   {8, 390, 1, 2.2f},   // RL
-    {9, 345, 1, 2.2f},  {10, 328, -1, 2.2f}, {11, 225, -1, 2.2f}, // RR
+    {3, 472, -1, 2.2f}, {4, 322, -1, 2.2f},  {5, 205, -1, 2.2f},  // FL
+    {0, 306, 1, 2.2f},  {1, 300, 1, 2.2f},   {2, 390, 1, 2.2f},   // FR
+    {9, 345, 1, 2.2f},  {10, 328, -1, 2.2f}, {11, 225, -1, 2.2f}, // RL
+    {6, 332, -1, 2.2f}, {7, 287, 1, 2.2f},   {8, 390, 1, 2.2f},   // RR
 };
 
 // ---- Leg geometry (Kubina's SpotMicroESP32 + robjk shoulders, metres) -------

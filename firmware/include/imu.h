@@ -61,6 +61,12 @@ inline Gravity readGravity() {
     raw |= Wire1.read();
     axis = raw / MPU_COUNTS_PER_G;
   }
+  // Upside down, the board is turned over about its X axis, so its Y and Z
+  // point the other way: flip them back.
+  if (IMU_UPSIDE_DOWN) {
+    chip[1] = -chip[1];
+    chip[2] = -chip[2];
+  }
   // The chip's X and Y are turned IMU_YAW_DEG from the robot's forward and
   // left, so rotate them back by that angle.
   float yaw = IMU_YAW_DEG * DEG_TO_RAD;

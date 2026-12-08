@@ -141,8 +141,8 @@ void printState() {
 // and rear hips are BODY_L apart, left and right BODY_W.
 void printLevel() {
   Tilt raw = readRawTilt(4);
-  // With the board mounted upside down roll reads near +-180, so a small
-  // tilt can wrap from +179 to -179: bring the difference back to -180..180.
+  // Bring the difference back to -180..180 (a reading near +-180, as from a
+  // board whose IMU_UPSIDE_DOWN is wrong, can wrap from +179 to -179).
   float pitch = remainderf(raw.pitch - imuZero.pitch, 360.0f);
   float roll = remainderf(raw.roll - imuZero.roll, 360.0f);
   float frontDropMm = BODY_L * 1000.0f * sinf(-pitch * DEG_TO_RAD);

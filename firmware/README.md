@@ -89,8 +89,10 @@ convention: hip 0 = straight down, femur 0 = vertical (negative = back), knee 0 
 **Levelling with the GY-87.** Put the body on a flat box on the table you'll stand it on, legs
 hanging free, and send `i0`. Then stand it (`a`, `h`) and send `i`: twice a second it prints which
 hips are lower and by how many mm. Select a joint of the low leg(s), nudge its centre (`+` / `-`)
-until the readout is level, then `w`. If the board isn't mounted with its X arrow pointing forward,
-set `IMU_YAW_DEG` in `robot_config.h` (tilt the nose down: the readout should say "front ... lower").
+until the readout is level, then `w`. How the board is mounted is set by `IMU_YAW_DEG` (where its X
+arrow points) and `IMU_UPSIDE_DOWN` in `robot_config.h`; ours is upside down with X to the left. To
+check: tilt the nose down and the readout should say "front ... lower", the left side down "left ...
+lower". Send `i0` again after changing them.
 
 The table is loaded from flash at boot (`include/servo_cal.h`), so later steps use the saved values.
 If `DEFAULT_CAL` was edited since the table was saved, the flashed firmware uses the new

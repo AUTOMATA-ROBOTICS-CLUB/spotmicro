@@ -32,9 +32,10 @@ constexpr int SERVO_COUNT = 12;
 constexpr int PCA_CHANNELS = 16;
 
 // Pulse values are in PCA9685 ticks: 4096 per 20 ms frame, so 1 tick = 4.88 us.
-// Lowered from 100 (~0.49 ms) while we find where the new servos really reach
-// their end stop; set it just inside that once measured.
-constexpr uint16_t PWM_MIN = 50;     // ~0.24 ms
+// PWM_MIN set to 70 (2026-12-08): the RR femur needs ~90 ticks for full-stride
+// walking and ~78 for a 20 deg tilt (centre 287, femur far back), so 100 would
+// refuse those; every other servo stays above ~104.
+constexpr uint16_t PWM_MIN = 70;     // ~0.34 ms
 constexpr uint16_t PWM_MAX = 600;    // ~2.93 ms
 constexpr uint16_t PWM_CENTER = 306; // ~1.49 ms, nominal servo centre
 

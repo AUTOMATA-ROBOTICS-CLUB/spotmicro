@@ -105,8 +105,10 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
    readout says "front … lower" with the nose down and "left … lower" with the left side down.
 3. ~~**Recheck the directions after the left/right swap.**~~ Done (2026-12-07): tilt (`t`), shift
    (`s`) and turning with the DualSense all go the right way.
-4. **Put PWM_MIN back.** It is still 50, lowered temporarily. Find the servos' real end stop and set it
-   just inside that, so a bad command cannot stall a servo.
+4. ~~**Put PWM_MIN back.**~~ Set to 70 (2026-12-08). 100 would refuse full-stride walking and tilts
+   past ~15°: the RR femur (channel 7, centre 287) needs ~90 ticks at the end of a full stride and
+   ~78 for a 20° tilt. Every other servo stays above ~104. If that femur ever needs more room,
+   move its horn one spline tooth (14.4°, ~32 ticks) and recalibrate it.
 5. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
 6. **Try the `pc_controller` keyboard keys** with `robot`. The DualSense works (2026-12-07).
 7. ~~**Step 8 (levelling).**~~ Works standing on a tipped board (2026-12-08). Walking with it on,

@@ -42,7 +42,7 @@ clang-format -i src/*.cpp include/*.h     # or: uvx clang-format -i ...
 | 3 | **Calibration table**: channel, centre, direction, ticks/degree per servo, saved in flash (Preferences) | ✅ `calibrate` | `peripherals/servo_controller.h` |
 | 4 | **One leg**: inverse kinematics puts a foot where you ask | ✅ `leg_ik` | `include/kinematics.h` (`legIK`) |
 | 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | ✅ `robot` | `motion_states/stand_state.h`, `rest_state.h` |
-| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `robot` (web page and DualSense tested; PC keys not yet) | `src/main.cpp`, `app/` |
+| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `robot` (web page, DualSense and keyboard tested) | `src/main.cpp`, `app/` |
 | 7 | **Walk**: trot gait (stance + Bezier swing) | ✅ `robot` | `motion_states/walk_state.h` |
 | 8 | **Balance**: IMU levelling | ✅ `robot` | `peripherals/imu.h` |
 

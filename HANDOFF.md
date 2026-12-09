@@ -83,12 +83,12 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
 - Checked on the robot (2026-12-03): height, tilt, yaw and shift all move the right way.
 - WiFi control (step 6): join the "RobotController" AP, then open http://192.168.4.1/ (buttons and
   sliders) or run `src/pc_controller.cpp` (keys: arrows shift, PgUp/PgDn height, W/S pitch,
-  A/D roll, Q/E yaw). The web page works on the robot (2026-12-03); the keys are not tried yet.
+  A/D roll, Q/E yaw). The web page works on the robot (2026-12-03), the keys too (2026-12-08).
 - Walk (step 7): a trot, `include/gait.h` (Leika's curves, matched against the simulator in
   `pc_test/gait_test.cpp`). `w <fwd> <left> <turn>` per step cycle (±60 mm, ±30 mm, ±15°), `w` stops,
   `g <mm> <per s>` step height and rate (start 20 mm, 1/s). Web page: Walk sliders + Stop; keys:
-  I/K, J/L, N/M, space. Walks forward, sideways and turns on the robot (2026-12-03); the keys are
-  not tried yet.
+  I/K, J/L, N/M, space. Walks forward, sideways and turns on the robot (2026-12-03); the keys work
+  too (2026-12-08).
 - DualSense (`pc_controller`): right stick walks forward / back and turns (the left stick drifts,
   so it is not used), d-pad shifts, Cross / Circle stand / rest, PS stops. The robot stops walking
   if the stick's stride stops arriving for 0.5 s. Works on the robot (2026-12-07).
@@ -112,7 +112,8 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
    ~78 for a 20° tilt. Every other servo stays above ~104. If that femur ever needs more room,
    move its horn one spline tooth (14.4°, ~32 ticks) and recalibrate it.
 5. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
-6. **Try the `pc_controller` keyboard keys** with `robot`. The DualSense works (2026-12-07).
+6. ~~**Try the `pc_controller` keyboard keys.**~~ They work with `robot` (2026-12-08), as does the
+   DualSense (2026-12-07).
 7. ~~**Step 8 (levelling).**~~ Works standing on a tipped board (2026-12-08). Walking with it on,
    using the accelerometer alone, made the body rock and run to ±15° in 1.5 s, so the tilt now
    comes from the gyro and accelerometer together (`TiltFilter`, `include/imu.h`) and the

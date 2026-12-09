@@ -119,6 +119,7 @@ void printKeyboardHelp(void) {
                "  j / l            walk: stride 10 mm more left / right\n"
                "  n / m            walk: turn 5 deg more left / right\n"
                "  space            stop walking\n"
+               "  v                levelling (GY-87) on / off\n"
                "  p                print the pose\n"
                "\n  esc / ctrl+c     quit\n\n";
 }
@@ -130,6 +131,7 @@ void printGamepadHelp(void) {
                "  right stick       up / down: walk forward / back,\n"
                "                    left / right: turn\n"
                "  PS                stop walking\n"
+               "  Options           levelling (GY-87) on / off\n"
                "  d-pad             shift the body 5 mm\n"
                "  R1 / L1           body 5 mm higher / lower\n"
                "  R2 / L2           nose up / down 2 deg\n"

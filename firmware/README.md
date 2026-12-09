@@ -42,9 +42,9 @@ clang-format -i src/*.cpp include/*.h     # or: uvx clang-format -i ...
 | 3 | **Calibration table**: channel, centre, direction, ticks/degree per servo, saved in flash (Preferences) | ✅ `calibrate` | `peripherals/servo_controller.h` |
 | 4 | **One leg**: inverse kinematics puts a foot where you ask | ✅ `leg_ik` | `include/kinematics.h` (`legIK`) |
 | 5 | **Stand**: all four legs hold a level pose; rest/stand transitions | ✅ `robot` | `motion_states/stand_state.h`, `rest_state.h` |
-| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `robot` (web page tested; PC keys not yet) | `src/main.cpp`, `app/` |
+| 6 | **Control link**: WiFi + web page / WebSocket for commands | ✅ `robot` (web page and DualSense tested; PC keys not yet) | `src/main.cpp`, `app/` |
 | 7 | **Walk**: trot gait (stance + Bezier swing) | ✅ `robot` | `motion_states/walk_state.h` |
-| 8 | **Balance**: IMU levelling | | `peripherals/imu.h` |
+| 8 | **Balance**: IMU levelling | ✅ `robot` | `peripherals/imu.h` |
 
 Test the math of steps 4, 5 and 7 in `../simulation` first: it models this robot with the same
 dimensions, servo strength and mass.
@@ -113,7 +113,7 @@ Standing is about (−5, 0, −146). Feet move in a straight line.
 
 ## robot commands
 
-`robot` (until step 7 this program was `stand`) stands and walks. Standing, the body moves; the feet stay planted where they stand (`include/body_kinematics.h`). Moves run at
+`robot` (until step 7 this program was `stand`) stands, walks and levels. Standing, the body moves; the feet stay planted where they stand (`include/body_kinematics.h`). Moves run at
 `SHIFT_SPEED_MM_S` and `TURN_SPEED_DEG_S`, and every part of a move arrives together. A move is
 checked all the way along before it starts; if a leg would run out of reach or past a servo's safe
 range, nothing moves.
@@ -127,7 +127,10 @@ range, nothing moves.
 | `c` | centre: no shift or tilt, same height |
 | `w <fwd> <left> <turn>` | walk: stride per step cycle, ±60 mm forward, ±30 mm sideways, ±15° turn (+ = left); `w` alone stops |
 | `g <mm> <per s>` | gait: step height 5–40 mm (starts at 20), step cycles per second 0.5–2.5 (starts at 1) |
-| `p` / `o` | print the pose, gait, feet and joint angles / outputs off |
+| `l` | levelling with the GY-87 on / off (off at startup) |
+| `i` | tilt readout twice a second: measured pitch and roll, the tilt asked for, the correction |
+| `i0` | zero the GY-87, standing still on a flat floor (saved to flash, same zero as calibrate's) |
+| `p` / `o` | print the pose, gait, levelling, feet and joint angles / outputs off |
 
 **Walking (step 7)** is a trot (`include/gait.h`): diagonal legs step together, each foot is on the
 ground 3/4 of the cycle, and the swing and stance curves are Leika's, the same as the simulator's.
@@ -136,6 +139,21 @@ gradual. Once the stride is back to zero, the feet stop at the next moment all f
 and `z` also stop walking. A stride is checked over a whole step cycle before it is used; if a foot
 runs out of reach while walking, the robot slows to a stop. The body pose (`b`, `s`, `t`) still
 applies while walking.
+
+**Levelling (step 8).** With `l` on, the GY-87 measures the body's tilt against gravity 50 times a
+second (gyro and accelerometer together, `TiltFilter` in `include/imu.h`: the gyro follows quick
+turns and isn't fooled by the body rocking with the steps, the accelerometer stops the gyro from
+drifting), and a correction is added to the body's roll and pitch until that tilt matches the one
+asked for with `t` (level, unless you tilt it). On a slope the body stays level and the legs take
+up the difference. The correction moves by 1.5× the remaining difference per second standing, so it
+settles in about a second, and 0.3× walking, so what is left of the rocking averages out over several
+steps. (With the accelerometer alone and the fast gain, walking ran the correction to the limit in
+1.5 s.) The gyro's bias is measured at power-up and with `i0`, so keep the robot still then. It is limited to ±15°, and a correction
+that would take a foot out of reach is not used. Switched off, it eases back to none. Keep it off
+while the feet are off the ground (on a box, in your hand): the body can't tilt then, so the
+correction runs up to the limit, and the robot tilts that far once it is put down. It needs the
+GY-87 zeroed once with `i0`, here (standing still on a flat floor) or in `calibrate` (body on a flat
+box); the zero is kept in flash.
 
 **WiFi control (step 6).** `robot` runs the "RobotController" access point (`src/wifi.h`). Join it,
 then either:
@@ -157,6 +175,7 @@ then either:
 | `j` / `l` | walk: stride 10 mm more left / right |
 | `n` / `m` | walk: turn 5° more left / right |
 | space | stop walking (DualSense: PS button) |
+| `v` | levelling on / off (DualSense: Options) |
 | DualSense right stick | up / down: walk forward / back, left / right: turn (full stick = 60 mm, 15°) |
 
 The left stick is not used (ours drifts), so sideways walking is on the keys and the web page only.

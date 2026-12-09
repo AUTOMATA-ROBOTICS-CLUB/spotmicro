@@ -72,7 +72,7 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
 - PC test (`firmware/pc_test/leg_kinematics_test.cpp`) passes.
 - Checked on the robot (2026-12-03): each foot lifts and moves forward 30 mm as commanded.
 
-### Robot (`robot`, steps 5-7; was `stand` before step 7)
+### Robot (`robot`, steps 5-8; was `stand` before step 7)
 
 - Moves the whole body with the feet planted: `h` stand, `z` rest, `b <mm>` height,
   `s <fwd> <left>` shift, `t <roll> <pitch> <yaw>` tilt, `c` centre, `p` print, `o` off.
@@ -90,6 +90,12 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
 - DualSense (`pc_controller`): right stick walks forward / back and turns (the left stick drifts,
   so it is not used), d-pad shifts, Cross / Circle stand / rest, PS stops. The robot stops walking
   if the stick's stride stops arriving for 0.5 s. Works on the robot (2026-12-07).
+- Level (step 8): `l` (web page Level button, V key, DualSense Options) turns on levelling: the
+  GY-87's pitch and roll correct the body's tilt until it matches `t` against gravity, settling in
+  under a second, at most ±15°. `i` shows the measured tilt, `i0` zeroes the GY-87 standing on a flat floor (same zero as calibrate
+  `i0`). Works on the robot (2026-12-08): standing on a board tipped ~4° nose down, the body was
+  level again in about 1.5 s. Keep it off with the feet off the ground (the correction runs to
+  ±15° when the body can't tilt).
 
 ## Next steps
 
@@ -103,8 +109,13 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
    just inside that, so a bad command cannot stall a servo.
 5. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
 6. **Try the `pc_controller` keyboard keys** with `robot`. The DualSense works (2026-12-07).
-7. **Step 8:** IMU levelling in `robot` (pitch and roll from the GY-87, same
-   sign convention as `t`).
+7. ~~**Step 8 (levelling).**~~ Works standing on a tipped board (2026-12-08). Walking with it on,
+   using the accelerometer alone, made the body rock and run to ±15° in 1.5 s, so the tilt now
+   comes from the gyro and accelerometer together (`TiltFilter`, `include/imu.h`) and the
+   correction moves 5× slower while walking. Tried on the robot (2026-12-08): walking ±5 mm with
+   levelling on, the filtered tilt stayed within ±2° while the accelerometer alone swung ±8°, and the
+   correction stayed steady (±0.5°); the filtered tilt follows the accelerometer's sign.
+   Still to do: a guard so the correction doesn't run to ±15° while the feet are off the ground.
 8. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
    still have the star pocket; make circle-horn versions if the knees and femurs get metal horns too.
 

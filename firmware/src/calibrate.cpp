@@ -140,11 +140,8 @@ void printState() {
 // Body tilt from the GY-87, and how much lower the low side's hips are: front
 // and rear hips are BODY_L apart, left and right BODY_W.
 void printLevel() {
-  Tilt raw = readRawTilt(4);
-  // Bring the difference back to -180..180 (a reading near +-180, as from a
-  // board whose IMU_UPSIDE_DOWN is wrong, can wrap from +179 to -179).
-  float pitch = remainderf(raw.pitch - imuZero.pitch, 360.0f);
-  float roll = remainderf(raw.roll - imuZero.roll, 360.0f);
+  Tilt tilt = readTilt(imuZero, 4);
+  float pitch = tilt.pitch, roll = tilt.roll;
   float frontDropMm = BODY_L * 1000.0f * sinf(-pitch * DEG_TO_RAD);
   float rightDropMm = BODY_W * 1000.0f * sinf(roll * DEG_TO_RAD);
   Serial.printf("level: %s %.1f mm lower (pitch %+.1f deg) | %s %.1f mm lower "

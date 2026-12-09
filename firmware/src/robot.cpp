@@ -1,4 +1,5 @@
-// The robot program: steps 5 (stand), 6 (WiFi control) and 7 (walk).
+// The robot program: steps 5 (stand), 6 (WiFi control), 7 (walk) and 8
+// (levelling).
 //
 // Stand: all four legs hold the body in a pose - height, shift and tilt - with
 // the feet planted where they stand (include/body_kinematics.h). The leg IK
@@ -10,6 +11,16 @@
 // keeps its pose. The stride eases towards the one asked for, so starting,
 // stopping and changing direction are gradual; once the stride is back to
 // zero the feet stop stepping at the next moment all four are down.
+//
+// Level: the GY-87 measures the body's tilt against gravity, and a slow
+// correction is added to the body's roll and pitch until that matches the
+// tilt asked for with 't' (level, unless you tilt it). On a slope the body
+// stays level and the legs take up the difference. The tilt comes from the
+// gyro and the accelerometer together (TiltFilter in imu.h), so the body
+// rocking with the steps doesn't look like tilt; while walking the correction
+// also moves more slowly. Off by default ('l').
+// Needs the GY-87 zeroed: 'i0' here (standing on a flat floor) or in
+// calibrate.
 //
 // Commands:
 //   h                     stand (calibration's standing height, level)
@@ -23,6 +34,9 @@
 //   w <fwd> <left> <turn> walk: stride per step cycle (mm, mm, degrees,
 //                         turn + = left); "w" alone stops
 //   g <mm> <per s>        gait: step height and step cycles per second
+//   l                     levelling on / off
+//   i                     tilt readout on / off (twice a second)
+//   i0                    zero the GY-87: the robot is on a flat floor now
 //   p                     print the pose, foot positions and joint angles
 //   o                     outputs off (servos limp)
 //   ?                     help
@@ -52,6 +66,7 @@
 
 #include "body_kinematics.h"
 #include "gait.h"
+#include "imu.h"
 #include "robot_config.h"
 #include "servo_cal.h"
 
@@ -84,6 +99,17 @@ constexpr float MIN_STEP_HEIGHT_MM = 5.0f, MAX_STEP_HEIGHT_MM = 40.0f;
 constexpr float MIN_STEP_RATE_HZ = 0.5f, MAX_STEP_RATE_HZ = 2.5f;
 // How far a foot presses down in the middle of its stance (gait.h).
 constexpr float STEP_DEPTH_MM = 2.0f;
+
+// Levelling. Each second the correction moves by this many times the
+// difference between the tilt asked for and the tilt measured, so it settles
+// in about 1 / LEVEL_GAIN_PER_S seconds. Walking, it is slower, so what the
+// filter leaves of the steps' rocking averages out over several steps.
+constexpr float LEVEL_GAIN_PER_S = 1.5f;
+constexpr float LEVEL_WALK_GAIN_PER_S = 0.3f;
+// The largest correction (deg), roll and pitch each.
+constexpr float MAX_LEVEL_DEG = 15.0f;
+// How fast the correction goes back to none when levelling is switched off.
+constexpr float LEVEL_RETURN_DEG_S = 10.0f;
 
 // How often the servos are updated (one 50 Hz servo frame).
 constexpr uint32_t UPDATE_MS = 20;
@@ -122,6 +148,18 @@ float stepHeight = START_STEP_HEIGHT_MM, stepRate = START_STEP_RATE_HZ;
 // the calibration's standing and rest poses (set in setup()).
 float footForward, standHeight, restHeight;
 uint32_t lastUpdateMs = 0;
+
+// Levelling: the GY-87 (found at startup, and its zero from calibrate 'i0'),
+// whether levelling is on, and the correction added to the body's roll and
+// pitch.
+bool imuFound = false;
+Tilt imuZero;
+TiltFilter tiltFilter;
+bool levelOn = false;
+Tilt level = {0, 0};
+// 'i' tilt readout running, and when it last printed.
+bool showTilt = false;
+uint32_t lastTiltMs = 0;
 // The last stride from the gamepad's sticks, and when it arrived.
 Stride stickStride = {0, 0, 0};
 uint32_t lastStickMs = 0;
@@ -149,6 +187,14 @@ float moveTime(const BodyPose &a, const BodyPose &b) {
   float turn = fmaxf(fabsf(b.roll - a.roll),
                      fmaxf(fabsf(b.pitch - a.pitch), fabsf(b.yaw - a.yaw)));
   return fmaxf(shift / SHIFT_SPEED_MM_S, turn / TURN_SPEED_DEG_S);
+}
+
+// `bodyPose` with the levelling correction added.
+BodyPose levelled(const BodyPose &bodyPose) {
+  BodyPose out = bodyPose;
+  out.roll += level.roll;
+  out.pitch += level.pitch;
+  return out;
 }
 
 bool isStill(const Stride &s) {
@@ -270,6 +316,7 @@ void outputsOff() {
   legsOn = false;
   moveSeconds = moveElapsed = 0;
   stopWalking();
+  level = {0, 0};
 }
 
 // Checks `target` against the limits above. Prints the problem to `out` and
@@ -348,8 +395,42 @@ bool updateGait() {
   return true;
 }
 
+// The body's tilt against gravity now, from the gyro and accelerometer
+// together.
+Tilt bodyTilt() { return lessZero(tiltFilter.tilt, imuZero); }
+
+// Every UPDATE_MS: moves the levelling correction. On, it turns the body
+// towards the tilt asked for (`pose`'s roll and pitch) as measured against
+// gravity; off, it eases back to none. Returns true while there is a
+// correction, so the servos must follow it.
+//
+// The body's tilt against gravity is the tilt asked for, plus the
+// correction, plus the slope of the ground. The correction moves by a
+// fraction of (asked for - measured) each update, so it stops moving where it
+// cancels the slope.
+bool updateLevel() {
+  if (!levelOn) {
+    float maxStep = LEVEL_RETURN_DEG_S * UPDATE_S;
+    level.roll = stepTowards(level.roll, 0, maxStep);
+    level.pitch = stepTowards(level.pitch, 0, maxStep);
+    return level.roll != 0 || level.pitch != 0;
+  }
+  // Walking with the accelerometer alone ran to the limit within 1.5 s
+  // (2026-12-08): it felt the rocking as tilt, and correcting that rocked the
+  // body more. Hence the filtered tilt, and the slower gain while walking.
+  Tilt measured = bodyTilt();
+  float gain = stepping ? LEVEL_WALK_GAIN_PER_S : LEVEL_GAIN_PER_S;
+  float fraction = gain * UPDATE_S;
+  auto limit = [](float deg) {
+    return fmaxf(-MAX_LEVEL_DEG, fminf(MAX_LEVEL_DEG, deg));
+  };
+  level.roll = limit(level.roll + fraction * (pose.roll - measured.roll));
+  level.pitch = limit(level.pitch + fraction * (pose.pitch - measured.pitch));
+  return true;
+}
+
 // Every UPDATE_MS: the body takes one step along its move, the feet one step
-// along the gait, and the servos follow.
+// along the gait, the levelling correction one step, and the servos follow.
 void updateRobot() {
   if (!legsOn)
     return;
@@ -359,11 +440,18 @@ void updateRobot() {
     pose = along(moveStart, moveTarget, moveElapsed / moveSeconds);
   }
   bool feetMoving = updateGait();
-  if (!bodyMoving && !feetMoving)
+  Tilt previousLevel = level;
+  bool levelling = updateLevel();
+  if (!bodyMoving && !feetMoving && !levelling)
     return;
   uint16_t pulses[LEG_COUNT][3];
   const char *why;
-  int leg = feetPulses(pose, stepping, phase, stride, pulses, &why);
+  int leg = feetPulses(levelled(pose), stepping, phase, stride, pulses, &why);
+  // A correction that takes a foot out of reach: keep the last one instead.
+  if (leg >= 0 && levelling) {
+    level = previousLevel;
+    leg = feetPulses(levelled(pose), stepping, phase, stride, pulses, &why);
+  }
   if (leg >= 0) {
     // Skip this update and wind the stride down, which brings the feet back
     // within reach.
@@ -395,6 +483,11 @@ void printBody(Print &out) {
                "| steps %.0f mm high, %.1f per s\n",
                strideTarget.forward, strideTarget.left, strideTarget.turn,
                stepHeight, stepRate);
+  if (levelOn)
+    out.printf("  level: on, correcting roll %.1f pitch %.1f deg\n", level.roll,
+               level.pitch);
+  else
+    out.println("  level: off");
 }
 
 // The body pose and gait, then each leg's foot position and joint angles
@@ -420,10 +513,47 @@ void help(Print &out) {
               "(mm) | t <roll> <pitch> <yaw> tilt (deg)");
   out.println("c centre | w <fwd> <left> <turn> walk (mm, mm, deg per step; "
               "w alone stops) | g <mm> <per s> gait");
+  out.println("l level on/off | i tilt readout on/off | i0 zero the GY-87 "
+              "(on a flat floor)");
   out.println("p print | o off | ? help");
   out.printf("pitch + = nose up, roll + = right side down, yaw and turn + = "
              "nose left; standing height %.0f mm, rest %.0f mm\n",
              standHeight, restHeight);
+}
+
+// 'i0': takes the GY-87's reading now as the robot's tilt against the floor,
+// which must be flat. Standing, that is the tilt the body is held at (the one
+// asked for plus any levelling correction); with the legs off, the body is
+// taken to be level, as on calibrate's flat box. The robot is still, so the
+// gyro's bias is measured again too.
+void zeroImu(Print &out) {
+  if (stepping)
+    return (void)out.println("not zeroed: stop walking first");
+  BodyPose body = legsOn ? levelled(pose) : BodyPose{0, 0, 0, 0, 0, 0};
+  tiltFilter.gyroBias = measureGyroBias();
+  Tilt raw = readRawTilt(200);
+  tiltFilter.tilt = raw;
+  imuZero = {raw.pitch - body.pitch, raw.roll - body.roll};
+  saveImuZero(imuZero);
+  out.printf("zeroed: the body is at pitch %.1f roll %.1f deg against the "
+             "floor now (saved to flash)\n",
+             body.pitch, body.roll);
+}
+
+// The 'i' readout: the body's tilt against gravity (and from the
+// accelerometer alone, to compare), the tilt asked for, and the levelling
+// correction.
+void printTilt() {
+  Tilt measured = bodyTilt();
+  Tilt accelOnly = lessZero(tiltFilter.accelTilt, imuZero);
+  Serial.printf("tilt: pitch %+.1f roll %+.1f deg (+ = nose up, right side "
+                "down; accel only %+.1f %+.1f) | asked %+.1f %+.1f | "
+                "correction %+.1f %+.1f (%s)\n",
+                measured.pitch, measured.roll, accelOnly.pitch, accelOnly.roll,
+                pose.pitch, pose.roll, level.pitch, level.roll,
+                !levelOn   ? "off"
+                : stepping ? "levelling, walking"
+                           : "levelling");
 }
 
 // Runs one command. Problems and usage go to `out`. Returns true if the
@@ -499,6 +629,22 @@ bool runCommand(String line, Print &out) {
     }
     stepHeight = height;
     stepRate = rate;
+  } else if (line == "l" || line == "i" || line == "i0") {
+    if (!imuFound) {
+      out.println("no GY-87 found at startup (run i2c_scan)");
+      return false;
+    }
+    if (line == "l") {
+      levelOn = !levelOn;
+    } else if (line == "i") {
+      showTilt = !showTilt;
+      out.println(showTilt ? "tilt readout on ('i' to stop)"
+                           : "tilt readout off");
+      return false;
+    } else {
+      zeroImu(out);
+      return false;
+    }
   } else if (line == "p") {
     // Nothing to do: the caller shows the pose.
   } else if (line == "o") {
@@ -601,6 +747,8 @@ void onKey(int32_t code) {
     return nudgeStride(0, 0, -turnDeg);
   case 57: // Space -> stop walking
     return handle("w");
+  case 47: // V -> levelling on / off
+    return handle("l");
 
   // ---- DualSense (the d-pad comes as the arrow keys) ----
   case 304: // Cross -> stand
@@ -619,6 +767,8 @@ void onKey(int32_t code) {
     return nudge(0, 0, 0, 0, -deg, 0);
   case 313: // R2 -> nose up
     return nudge(0, 0, 0, 0, deg, 0);
+  case 315: // Options -> levelling on / off
+    return handle("l");
   case 316: // PS button -> stop walking
     return handle("w");
   default:
@@ -693,7 +843,8 @@ void sendState(const String &message) {
   const BodyPose &p = moveTarget;
   char numbers[600];
   snprintf(numbers, sizeof(numbers),
-           "{\"on\":%s,\"height\":%.1f,\"forward\":%.1f,\"left\":%.1f,"
+           "{\"on\":%s,\"imu\":%s,\"level\":%s,\"height\":%.1f,\"forward\":%."
+           "1f,\"left\":%.1f,"
            "\"roll\":%.1f,\"pitch\":%.1f,\"yaw\":%.1f,"
            "\"walkForward\":%.1f,\"walkLeft\":%.1f,\"walkTurn\":%.1f,"
            "\"stepHeight\":%.1f,\"stepRate\":%.2f,\"limits\":{"
@@ -701,7 +852,8 @@ void sendState(const String &message) {
            "\"tilt\":%.0f,\"stride\":%.0f,\"sideStride\":%.0f,\"turn\":%.0f,"
            "\"minStepHeight\":%.0f,\"maxStepHeight\":%.0f,"
            "\"minStepRate\":%.1f,\"maxStepRate\":%.1f},\"message\":",
-           legsOn ? "true" : "false", p.height, p.forward, p.left, p.roll,
+           legsOn ? "true" : "false", imuFound ? "true" : "false",
+           levelOn ? "true" : "false", p.height, p.forward, p.left, p.roll,
            p.pitch, p.yaw, strideTarget.forward, strideTarget.left,
            strideTarget.turn, stepHeight, stepRate, ceilf(restHeight),
            MAX_HEIGHT_MM, MAX_SHIFT_MM, MAX_TILT_DEG, MAX_STRIDE_MM,
@@ -739,6 +891,15 @@ void setup() {
   pca.setOscillatorFrequency(PCA9685_OSC_HZ);
   pca.setPWMFreq(SERVO_FREQ_HZ);
   outputsOff();
+  imuFound = imuBegin();
+  imuZero = loadImuZero();
+  // The robot lies still at power-up: measure the gyro's bias now.
+  if (imuFound)
+    tiltFilter.gyroBias = measureGyroBias();
+  if (!imuFound)
+    Serial.printf("GY-87 not found at 0x68 on SDA %d / SCL %d - no levelling "
+                  "(run i2c_scan to find out why)\n",
+                  IMU_SDA_PIN, IMU_SCL_PIN);
 
   bool saved = loadCal(cal);
   // The calibration's standing and rest poses, as body heights. The feet
@@ -775,8 +936,18 @@ void loop() {
   udpLoop();
   checkStick();
   server.handleClient();
-  if (millis() - lastUpdateMs >= UPDATE_MS) {
+  uint32_t sinceUpdateMs = millis() - lastUpdateMs;
+  if (sinceUpdateMs >= UPDATE_MS) {
     lastUpdateMs = millis();
+    // The tilt filter runs all the time, so it is ready when levelling is
+    // switched on. It adds up the gyro over the real time since the last
+    // update (capped, for the first one).
+    if (imuFound)
+      tiltFilter.update(fminf(sinceUpdateMs / 1000.0f, 0.1f));
     updateRobot();
+  }
+  if (showTilt && millis() - lastTiltMs >= 500) {
+    lastTiltMs = millis();
+    printTilt();
   }
 }

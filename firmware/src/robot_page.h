@@ -32,7 +32,8 @@ static const char ROBOT_PAGE[] = R"html(<!doctype html>
            cursor: pointer; }
   button.main { background: var(--accent); border-color: var(--accent);
                 color: var(--bg); }
-  button.stop { width: 100%; margin-top: 12px; }
+  button.stop, button.level { width: 100%; margin-top: 12px; }
+  button:disabled { opacity: .5; cursor: default; }
   section { background: var(--card); border: 1px solid var(--line);
             border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
   h2 { font-size: 14px; margin: 0 0 6px; color: var(--muted);
@@ -62,6 +63,12 @@ static const char ROBOT_PAGE[] = R"html(<!doctype html>
     <label><span>Turn <small>+ left</small></span><span id="walkTurn-value"></span>
       <input type="range" id="walkTurn" step="1" data-group="w"></label>
     <button class="stop" data-cmd="w">Stop walking</button>
+  </section>
+  <section>
+    <h2>Level <small>GY-87</small></h2>
+    <small>Holds the body at the Tilt angles below, measured against gravity,
+      so it stays level on a slope.</small>
+    <button class="level" id="level" data-cmd="l">Level: off</button>
   </section>
   <section>
     <h2>Height</h2>
@@ -149,6 +156,11 @@ function show(state, syncSliders) {
   if (syncSliders || state.message) {
     for (const id of fields) { slider(id).value = state[id]; showValue(id); }
   }
+  const levelButton = document.getElementById("level");
+  levelButton.disabled = !state.imu;
+  levelButton.textContent = !state.imu ? "Level: no GY-87"
+                          : state.level ? "Level: on" : "Level: off";
+  levelButton.className = state.level ? "level main" : "level";
   if (state.message) {
     status.textContent = state.message;
     status.className = "warn";

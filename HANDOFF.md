@@ -116,8 +116,9 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
    levelling on, the filtered tilt stayed within ±2° while the accelerometer alone swung ±8°, and the
    correction stayed steady (±0.5°); the filtered tilt follows the accelerometer's sign.
    Still to do: a guard so the correction doesn't run to ±15° while the feet are off the ground.
-8. Print and fit the circle-horn shoulder caps. Leg horn mounts (`Limb_Servohorn_Mount_long_v4`)
-   still have the star pocket; make circle-horn versions if the knees and femurs get metal horns too.
+8. ~~Print and fit the circle-horn shoulder caps.~~ Done (2026-12-08). Leg horn mounts
+   (`Limb_Servohorn_Mount_long_v4`) still have the star pocket; make circle-horn versions if the
+   knees and femurs get metal horns too.
 
 ## Conventions
 

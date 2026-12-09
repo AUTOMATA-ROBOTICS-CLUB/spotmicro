@@ -19,7 +19,9 @@ State of the robot and the code after the work up to commit `2fcca8a`, and what 
 - New part: `hardware/print/mods/Shoulder_Joint_Servo_Cap_Extended_circle_horn.stl`.
   - robjk's extended shoulder cap with a round metal-horn pocket: 20.5 mm across, 2.5 mm plate, 9 mm spline hole.
   - 4 × M3 clearance holes (3.3 mm) on a 14 mm circle.
-  - Print 4. Not printed or fitted yet.
+  - Holds the **femur** horns. Printed and fitted on all 4 legs (2026-12-08).
+- The **hip** horns (in `Outer_Shoulder`) and **knee** horns (in `Limb_Servohorn_Mount_long_v4`)
+  still sit in Kubina's star-horn pockets.
 
 ## Firmware (`firmware/`, PlatformIO)
 
@@ -118,9 +120,9 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
    levelling on, the filtered tilt stayed within ±2° while the accelerometer alone swung ±8°, and the
    correction stayed steady (±0.5°); the filtered tilt follows the accelerometer's sign.
    Still to do: a guard so the correction doesn't run to ±15° while the feet are off the ground.
-8. ~~Print and fit the circle-horn shoulder caps.~~ Done (2026-12-08). Leg horn mounts
-   (`Limb_Servohorn_Mount_long_v4`) still have the star pocket; make circle-horn versions if the
-   knees and femurs get metal horns too.
+8. ~~Print and fit the circle-horn shoulder caps (femurs).~~ Done (2026-12-08). Still star-horn
+   pockets: the hips (`Outer_Shoulder`) and knees (`Limb_Servohorn_Mount_long_v4`). Make
+   circle-horn versions if those servos get metal horns too.
 
 ## Conventions
 

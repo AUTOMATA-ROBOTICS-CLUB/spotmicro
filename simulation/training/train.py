@@ -19,7 +19,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import SubprocVecEnv, DummyVecEnv, VecMonitor, VecNormalize
 from stable_baselines3.common.callbacks import EvalCallback, CheckpointCallback, BaseCallback
 
-from src.envs.quadruped_mj_env import make_env
+from training.quadruped_mj_env import make_env
 
 _TERM_KEYS = ("r_vel", "r_yaw", "p_upright", "p_height", "p_vz", "p_energy", "p_power",
               "p_arate", "p_slip", "p_angvel", "p_res")
@@ -65,9 +65,9 @@ class TermLogger(BaseCallback):
         return True
 
 
-def build_vecenv(n, randomize, seed, subproc, vn_load=None, resample_steps=0, terrain=0.0, stairs=0.0):
+def build_vecenv(n, randomize, seed, subproc, vn_load=None, resample_steps=0, terrain=0.0):
     fns = [make_env(randomize=randomize, seed=seed + i, resample_steps=resample_steps,
-                    terrain=terrain, stairs=stairs) for i in range(n)]
+                    terrain=terrain) for i in range(n)]
     venv = SubprocVecEnv(fns) if (subproc and n > 1) else DummyVecEnv(fns)
     venv = VecMonitor(venv)
     if vn_load and os.path.exists(vn_load):
@@ -95,8 +95,6 @@ def main():
     ap.add_argument("--resample-steps", type=int, default=0, help="resample command every N control steps")
     ap.add_argument("--terrain", type=float, default=0.0,
                     help="max bump height (m) of per-episode random heightfield (e.g. 0.02)")
-    ap.add_argument("--stairs", type=float, default=0.0,
-                    help="add a staircase ahead of the robot with this step height (m); with MG996R servos the baseline gait climbs ~0.005")
     ap.add_argument("--curriculum", action="store_true", help="ramp command forward->omnidirectional")
     ap.add_argument("--tag", default=None, help="override output run-dir name")
     ap.add_argument("--smoke", action="store_true", help="tiny run to verify the pipeline")
@@ -106,16 +104,15 @@ def main():
         args.timesteps, args.num_envs, args.no_subproc = 4000, 2, True
 
     tag = args.tag or (f"residual_pure{'_dr' if args.randomize else ''}"
-                       f"{'_terrain' if args.terrain > 0 else ''}{'_stairs' if args.stairs > 0 else ''}")
+                       f"{'_terrain' if args.terrain > 0 else ''}")
     rundir = os.path.join(args.logdir, tag)
     os.makedirs(rundir, exist_ok=True)
 
     vn_load = os.path.join(args.init_from, "vecnormalize.pkl") if args.init_from else None
     train_env = build_vecenv(args.num_envs, args.randomize, args.seed, not args.no_subproc,
-                             vn_load=vn_load, resample_steps=args.resample_steps, terrain=args.terrain,
-                             stairs=args.stairs)
+                             vn_load=vn_load, resample_steps=args.resample_steps, terrain=args.terrain)
     eval_env = build_vecenv(1, args.randomize, args.seed + 1000, False, vn_load=vn_load,
-                            terrain=args.terrain, stairs=args.stairs)
+                            terrain=args.terrain)
     eval_env.training = False
     eval_env.norm_reward = False
 

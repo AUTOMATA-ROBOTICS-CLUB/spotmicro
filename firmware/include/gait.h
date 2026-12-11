@@ -20,12 +20,17 @@
 // four feet are down twice per cycle, which is gentle on the MG996Rs.
 //
 // ---- Stride ----
-// How far the body travels in one cycle: forward and left in mm, and a turn in
-// degrees (+ = nose turns left). Each foot's own stride is the body's, plus
-// the arc it travels round the body centre for the turn.
+// How far each planted foot slides back under the body during its stance:
+// forward and left in mm, and a turn in degrees (+ = nose turns left). Each
+// foot's own stride is the body's, plus the arc it travels round the body
+// centre for the turn.
+//
+// A foot slides one stride in 3/4 of a cycle, and some foot is always planted,
+// so without slipping the body moves stride / STANCE_FRACTION = 4/3 of the
+// stride per cycle: 80 mm for a 60 mm stride, 20 degrees for a 15 degree turn.
 //
 // The swing and stance curves are Leika's (walk_state.h), the same ones the
-// simulator's gait uses (simulation/src/reference_gait/firmware_gait.py).
+// simulator's gait uses (simulation/reference_gait/firmware_gait.py).
 
 #include <cmath>
 

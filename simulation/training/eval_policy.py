@@ -15,8 +15,8 @@ import numpy as np
 from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
-from src.envs.quadruped_mj_env import make_env
-from src.sim.mj_runtime import CONTROL_DT
+from training.quadruped_mj_env import make_env
+from sim.mj_runtime import CONTROL_DT
 
 
 def load(run_dir):
@@ -41,13 +41,12 @@ def main():
     ap.add_argument("--yaw", type=float, default=0.0)
     ap.add_argument("--seconds", type=float, default=10.0)
     ap.add_argument("--headless", action="store_true")
-    ap.add_argument("--stairs", type=float, default=0.0, help="add a staircase ahead of the robot with this step height (m); with MG996R servos the baseline gait climbs ~0.005")
     args = ap.parse_args()
 
     model, vn_path = load(args.run_dir)
     # VecNormalize stats for observation normalization (reward norm irrelevant at eval)
     vn = VecNormalize.load(vn_path, DummyVecEnv([make_env()]))
-    env = make_env(seed=0, stairs=args.stairs)()
+    env = make_env(seed=0)()
     env.fixed_command = np.array([args.vx, args.vy, args.yaw], dtype=np.float32)
 
     obs, _ = env.reset()

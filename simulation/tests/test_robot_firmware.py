@@ -1,4 +1,4 @@
-"""Tests for the robot firmware's walking code ported to Python (src/firmware/robot_firmware.py).
+"""Tests for the robot firmware's walking code ported to Python (firmware/robot_firmware.py).
 
 The port must give the same feet, joint angles and pulses as the C++ it was ported from, so a
 gait tried in the simulator behaves the same on the robot: test_matches_the_cpp builds a small
@@ -13,9 +13,9 @@ import mujoco
 import numpy as np
 import pytest
 
-from src.firmware import robot_firmware as rf
-from src.firmware.firmware_sim import FirmwareSim, joint_targets
-from src.sim.mj_runtime import JOINT_NAMES, MODEL_PATH
+from firmware import robot_firmware as rf
+from firmware.firmware_sim import FirmwareSim, joint_targets
+from sim.mj_runtime import JOINT_NAMES, MODEL_PATH
 
 POSES = [None, rf.BodyPose(10, -5, 130, 5, -8, 3)]  # None: the standing pose
 STRIDES = [rf.Stride(40, 0, 0), rf.Stride(30, 10, 5), rf.Stride(-60, 0, 0), rf.Stride(0, 0, -15)]

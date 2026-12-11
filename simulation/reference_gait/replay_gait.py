@@ -10,16 +10,14 @@ Examples:
   uv run python -m reference_gait.replay_gait --vx 0.1                  # viewer, walk forward
   uv run python -m reference_gait.replay_gait --vx 0 --vy 0 --yaw 0.8   # viewer, turn in place
   uv run python -m reference_gait.replay_gait --headless                # validate a battery of commands
-  uv run python -m reference_gait.replay_gait --stairs 0.005 --seconds 30  # viewer, walk over 5 mm stairs
 """
 
 import argparse
 
 import numpy as np
 
-from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT
-from src.sim.stairs import Stairs
-from src.reference_gait.firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT, STAND_Z
+from sim.mj_runtime import SpotMicroSim, CONTROL_DT
+from reference_gait.firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT, STAND_Z
 
 
 def rollout(sim, cmd, seconds, viewer=None):
@@ -51,10 +49,9 @@ def main():
     ap.add_argument("--yaw", type=float, default=0.0, help="yaw-rate command (rad/s)")
     ap.add_argument("--seconds", type=float, default=8.0)
     ap.add_argument("--headless", action="store_true", help="no viewer; validate a battery of commands")
-    ap.add_argument("--stairs", type=float, default=0.0, help="add a staircase ahead of the robot with this step height (m); with MG996R servos the baseline gait climbs ~0.005")
     args = ap.parse_args()
 
-    sim = SpotMicroSim(stairs=Stairs(rise=args.stairs) if args.stairs > 0 else None)
+    sim = SpotMicroSim()
 
     if args.headless:
         cmds = {

@@ -32,7 +32,7 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Numbers read from the firmware
 # ---------------------------------------------------------------------------
-FIRMWARE_DIR = Path(__file__).resolve().parents[3] / "firmware"
+FIRMWARE_DIR = Path(__file__).resolve().parents[2] / "firmware"
 FIRMWARE_FILES = ("include/robot_config.h", "include/body_kinematics.h", "include/gait.h", "src/robot.cpp")
 
 

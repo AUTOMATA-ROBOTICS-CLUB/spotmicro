@@ -13,11 +13,10 @@ import os
 import numpy as np
 import mujoco
 
-from src.reference_gait.firmware_gait import Kinematics, BodyState, STAND_Z
-from src.sim.stairs import Stairs, add_stairs
+from reference_gait.firmware_gait import Kinematics, BodyState, STAND_Z
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "spotmicro_esp32", "scene.xml")
-TERRAIN_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "spotmicro_esp32", "scene_terrain.xml")
+MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "model", "scene.xml")
+TERRAIN_MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "model", "scene_terrain.xml")
 CONTROL_DT = 0.01  # 100 Hz, matches the firmware control loop
 LEG_NAMES = ("fr", "fl", "rr", "rl")
 JOINT_NAMES = [f"{lg}_{j}_joint" for lg in LEG_NAMES for j in ("hip", "femur", "tibia")]
@@ -26,11 +25,8 @@ JOINT_NAMES = [f"{lg}_{j}_joint" for lg in LEG_NAMES for j in ("hip", "femur", "
 class SpotMicroSim:
     """Thin wrapper: loads the model, maps IK angles (rad) to actuators, steps physics."""
 
-    def __init__(self, model_path: str = MODEL_PATH, stairs: Stairs | None = None):
-        spec = mujoco.MjSpec.from_file(os.path.abspath(model_path))
-        if stairs is not None:
-            add_stairs(spec, stairs)
-        self.model = spec.compile()
+    def __init__(self, model_path: str = MODEL_PATH):
+        self.model = mujoco.MjModel.from_xml_path(os.path.abspath(model_path))
         self.data = mujoco.MjData(self.model)
         self.kin = Kinematics()
         self.frame_skip = int(round(CONTROL_DT / self.model.opt.timestep))
@@ -45,7 +41,7 @@ class SpotMicroSim:
         self.imu_site = nid(mujoco.mjtObj.mjOBJ_SITE, "imu")
         self.foot_site_ids = np.array([nid(mujoco.mjtObj.mjOBJ_SITE, f"foot_{lg}") for lg in LEG_NAMES])
         self.foot_geom_ids = np.array([nid(mujoco.mjtObj.mjOBJ_GEOM, f"foot_{lg}") for lg in LEG_NAMES])
-        # everything the feet can stand on: the floor plus any stair slabs (all world-body geoms)
+        # everything the feet can stand on: the floor (all world-body geoms)
         self.ground_geom_ids = set(np.flatnonzero(self.model.geom_bodyid == 0).tolist())
         self._gyro_slice = self._sensor_slice("imu_gyro")
 
@@ -68,7 +64,7 @@ class SpotMicroSim:
         self.data.ctrl[self.act_ids] = joint_angles
 
     def set_floor_friction(self, friction: float):
-        """Sliding friction between the feet and the floor and stairs (MuJoCo uses the larger of
+        """Sliding friction between the feet and the floor (MuJoCo uses the larger of
         the two geoms', so both are set)."""
         floor = self.model.geom_bodyid == 0
         self.model.geom_friction[floor, 0] = friction

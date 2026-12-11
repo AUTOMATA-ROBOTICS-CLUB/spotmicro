@@ -8,10 +8,10 @@ a broken baseline. Run: `uv run python -m pytest -q` (or `uv run python tests/te
 import numpy as np
 import mujoco
 
-from src.reference_gait import firmware_gait as fg
-from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT
+from reference_gait import firmware_gait as fg
+from sim.mj_runtime import SpotMicroSim, CONTROL_DT
 
-MODEL_PATH = "src/resources/spotmicro_esp32/scene.xml"
+MODEL_PATH = "model/scene.xml"
 
 
 def _joint_ranges():
@@ -88,7 +88,7 @@ def test_robot_stands_stable():
 
 
 def test_env_zero_action_baseline_walks_forward():
-    from src.envs.quadruped_mj_env import QuadrupedMjEnv
+    from training.quadruped_mj_env import QuadrupedMjEnv
 
     env = QuadrupedMjEnv(command=(0.1, 0.0, 0.0), seed=0)
     obs, _ = env.reset()
@@ -106,28 +106,6 @@ def test_env_zero_action_baseline_walks_forward():
     assert (y1 - y0) < -0.1, f"forward command did not move the robot forward (-Y); dy={y1 - y0:.3f}"
 
 
-
-def test_baseline_gait_climbs_low_stairs():
-    """The zero-residual gait (MG996R servos, 20 mm swing) should walk up 5 mm stairs onto the landing."""
-    from src.sim.stairs import Stairs
-
-    stairs = Stairs(rise=0.005)
-    sim = SpotMicroSim(stairs=stairs)
-    sim.reset_to_stand()
-    gait = fg.GaitState()
-    fg.set_mode(gait, fg.TROT)
-    gc = fg.GaitController()
-    body = fg.BodyState()
-    for _ in range(int(16.0 / CONTROL_DT)):
-        fg.analytic_gait_action((0.1, 0.0, 0.0), gait)
-        gc.advance_phase(gait, CONTROL_DT)
-        gc.generate_feet(gait, body)
-        sim.set_joint_targets(sim.body_targets_from_feet(body))
-        sim.step_physics()
-    q = sim.base_quat()
-    assert 1 - 2 * (q[1] ** 2 + q[2] ** 2) > 0.8, "robot tipped over on the stairs"
-    top = fg.STAND_Z + stairs.steps * stairs.rise
-    assert sim.base_height() > top - 0.03, f"did not reach the landing: height {sim.base_height():.3f}, landing {top:.3f}"
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):

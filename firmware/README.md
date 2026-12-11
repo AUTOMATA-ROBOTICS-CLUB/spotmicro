@@ -56,7 +56,7 @@ gait (`g`) can be tried in the simulator before the robot (`../simulation/README
 | Command | Action |
 |---|---|
 | `c <0-15>` / `a` | select one channel (12–15 are spares) / all 12 robot servos |
-| `p <pwm>` | set the pulse (100–600 ticks; 306 ≈ centre) |
+| `p <pwm>` | set the pulse (70–600 ticks, `PWM_MIN`–`PWM_MAX`; 306 ≈ centre) |
 | `+` `-` / `++` `--` | nudge by 1 / 10 |
 | `s` | slow sweep between the limits (any command stops it) |
 | `o` | outputs off (servos go limp) |
@@ -82,7 +82,7 @@ convention: hip 0 = straight down, femur 0 = vertical (negative = back), knee 0 
 | `d` | flip the selected joint's direction |
 | `t <x>` | ticks per degree for the selection (MG996R ~2.2) |
 | `m <0-15>` | move the selected joint to another PCA9685 channel |
-| `l` | list the table, with the angle range each joint can reach inside 100–600 |
+| `l` | list the table, with the angle range each joint can reach inside 70–600 |
 | `w` / `r` / `x` | write to flash / reload from flash / reset to `DEFAULT_CAL` in `robot_config.h` |
 | `o` | outputs off |
 | `i` | live body level from the GY-87 on / off |
@@ -136,8 +136,10 @@ range, nothing moves.
 
 **Walking (step 7)** is a trot (`include/gait.h`): diagonal legs step together, each foot is on the
 ground 3/4 of the cycle, and the swing and stance curves are Leika's, the same as the simulator's.
-The stride eases to the one asked for at 40 mm/s (10°/s for turning), so starting and stopping are
-gradual. Once the stride is back to zero, the feet stop at the next moment all four are down. `h`
+The stride is how far each planted foot slides back under the body; a foot slides it in 3/4 of a
+cycle and some foot is always planted, so without slipping the body moves 4/3 of the stride per
+cycle (`w 60 0 0` at 1 step per second: 80 mm/s). The stride eases to the one asked for at 40 mm/s
+(10°/s for turning), so starting and stopping are gradual. Once the stride is back to zero, the feet stop at the next moment all four are down. `h`
 and `z` also stop walking. A stride is checked over a whole step cycle before it is used; if a foot
 runs out of reach while walking, the robot slows to a stop. The body pose (`b`, `s`, `t`) still
 applies while walking.

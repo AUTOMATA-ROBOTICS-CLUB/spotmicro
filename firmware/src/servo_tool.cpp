@@ -5,7 +5,7 @@
 // Commands:
 //   c <0-15>  select a channel (12-15 spare)
 //   a         select all 12 robot channels
-//   p <pwm>   set pulse (100-600 ticks)
+//   p <pwm>   set pulse (PWM_MIN-PWM_MAX ticks, 70-600)
 //   + / -     nudge by 1                 ++ / --  nudge by 10
 //   s         sweep the selection slowly between the limits (any command
 //             stops it)

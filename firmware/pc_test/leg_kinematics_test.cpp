@@ -1,5 +1,5 @@
 // PC test for include/leg_kinematics.h: checks the leg IK against the
-// simulator's (simulation/src/reference_gait/firmware_gait.py) and that the IK and
+// simulator's (simulation/reference_gait/firmware_gait.py) and that the IK and
 // forward kinematics undo each other.
 //
 // Build and run (from firmware/):

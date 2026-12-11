@@ -13,7 +13,6 @@ Viewer keys:
 Examples:
   uv run python -m reference_gait.teleop
   uv run python -m reference_gait.teleop --terrain 0.02     # random bumps up to 20 mm
-  uv run python -m reference_gait.teleop --stairs 0.005     # staircase ahead with 5 mm steps
 """
 
 import argparse
@@ -28,12 +27,11 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT, MODEL_PATH, TERRAIN_MODEL_PATH
-from src.sim.stairs import Stairs
-from src.sim.terrain import randomize_hfield
-from src.reference_gait.firmware_gait import (GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT,
+from sim.mj_runtime import SpotMicroSim, CONTROL_DT, MODEL_PATH, TERRAIN_MODEL_PATH
+from sim.terrain import randomize_hfield
+from reference_gait.firmware_gait import (GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT,
                                      CRAWL, STAND_Z)
-from src.reference_gait.robot import MAX_VX, MAX_VY, MAX_YAW
+from reference_gait.robot import MAX_VX, MAX_VY, MAX_YAW
 
 VX_STEP, VY_STEP, YAW_STEP = 0.025, 0.015, 0.2
 NARGS = {"vx": 1, "vy": 1, "turn": 1, "step": 1, "roll": 1, "pitch": 1, "twist": 1, "height": 1,
@@ -58,9 +56,8 @@ commands (angles in degrees, distances in mm, speeds in m/s and rad/s):
 
 
 class Teleop:
-    def __init__(self, terrain: float, seed: int, stairs: float = 0.0):
-        self.sim = SpotMicroSim(TERRAIN_MODEL_PATH if terrain > 0 else MODEL_PATH,
-                                stairs=Stairs(rise=stairs) if stairs > 0 else None)
+    def __init__(self, terrain: float, seed: int):
+        self.sim = SpotMicroSim(TERRAIN_MODEL_PATH if terrain > 0 else MODEL_PATH)
         self.terrain = terrain
         self.rng = np.random.default_rng(seed)
         if terrain > 0:
@@ -261,14 +258,13 @@ class Teleop:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--terrain", type=float, default=0.0, help="max bump height (m) of random terrain")
-    ap.add_argument("--stairs", type=float, default=0.0, help="add a staircase ahead of the robot with this step height (m); with MG996R servos the baseline gait climbs ~0.005")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     # Wayland can't report window positions; GLFW warns about it on every launch.
     glfw.ERROR_REPORTING = {glfw.FEATURE_UNAVAILABLE: "ignore", None: "warn"}
     # The main thread sits in the GUI's C++ loop, so let Ctrl+C kill the process directly.
     signal.signal(signal.SIGINT, signal.SIG_DFL)
-    Teleop(args.terrain, args.seed, args.stairs).run()
+    Teleop(args.terrain, args.seed).run()
 
 
 if __name__ == "__main__":

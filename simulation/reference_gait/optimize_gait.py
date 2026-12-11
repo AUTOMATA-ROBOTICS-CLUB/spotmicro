@@ -1,6 +1,6 @@
 """Calibrate the analytic command->gait map so the ZERO-RESIDUAL firmware gait roughly tracks
 commanded velocity in MuJoCo. Black-box (differential evolution) tuning of the GAIT_COEF gains;
-the result is written to src/resources/spotmicro_esp32/gait_coef.json and loaded by firmware_gait.
+the result is written to model/gait_coef.json and loaded by firmware_gait.
 
 This is the SpotMicro analogue of Hexapod's optimize_gait.py. A well-calibrated baseline is what
 makes residual_pure work: a zero policy already tracks velocity, so the policy only stabilizes.
@@ -15,9 +15,9 @@ import os
 import numpy as np
 from scipy.optimize import differential_evolution
 
-from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT
-from src.reference_gait import firmware_gait as fg
-from src.envs.quadruped_mj_env import _rot_vec_by_conj
+from sim.mj_runtime import SpotMicroSim, CONTROL_DT
+from reference_gait import firmware_gait as fg
+from training.quadruped_mj_env import _rot_vec_by_conj
 
 # test commands (robot frame): forward speeds, lateral, yaw
 TEST_CMDS = [(0.05, 0, 0), (0.10, 0, 0), (0.15, 0, 0), (-0.05, 0, 0),
@@ -78,7 +78,7 @@ def main():
     )
     best = dict(zip(PARAM_NAMES, result.x))
     coef = dict(fg.GAIT_COEF); coef.update(best)
-    out = os.path.join(os.path.dirname(__file__), "..", "src", "resources", "spotmicro_esp32", "gait_coef.json")
+    out = os.path.join(os.path.dirname(__file__), "..", "model", "gait_coef.json")
     with open(out, "w") as f:
         json.dump(coef, f, indent=2)
     print(f"\nbest objective {result.fun:.5f}\nbest params {best}\nwrote {out}")

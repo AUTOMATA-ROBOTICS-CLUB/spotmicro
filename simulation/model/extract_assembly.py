@@ -13,7 +13,7 @@ the assembly's global frame (mm; Kubina: +x forward, +y left, +z up), decimated 
 electronics other than the servos are dropped.
 
     uv run --with cadquery-ocp --with trimesh --with fast-simplification \
-        python -m src.resources.spotmicro_esp32.extract_assembly KUBINA.FCStd LIMB_TOP_SHELL_MOD.FCStd \
+        python -m model.extract_assembly KUBINA.FCStd LIMB_TOP_SHELL_MOD.FCStd \
         REAR_COVER_SHELL_MEDIUM.FCStd
 """
 

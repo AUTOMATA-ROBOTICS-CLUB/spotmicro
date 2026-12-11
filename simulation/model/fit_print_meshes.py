@@ -12,13 +12,13 @@ pose relative to the limb shell from robjk's assembly, turned about the femur ax
 up (onto the servo mount's extension), as on robjk's robot.
 
 The joint axes and feet are measured in the same assembly (servo gears, shoulder pins, foot-tip arc) and
-printed next to the skeleton constants in src.reference_gait.firmware_gait, which they should match.
+printed next to the skeleton constants in reference_gait.firmware_gait, which they should match.
 
 Writes `print_parts.json` (per part: link, mesh pose in the link frame, mass properties) and copies the used
 STLs into `meshes/`, with mirrored copies for the right legs. `generate_scene.py` reads that JSON; this
 script only needs re-running if the parts or the skeleton change.
 
-    uv run --with trimesh python -m src.resources.spotmicro_esp32.fit_print_meshes [PRINT_STL_DIR]
+    uv run --with trimesh python -m model.fit_print_meshes [PRINT_STL_DIR]
 
 PRINT_STL_DIR defaults to the repo's `hardware/print` folder.
 """
@@ -35,10 +35,10 @@ import numpy as np
 import trimesh
 from scipy.spatial import ConvexHull, cKDTree
 
-from src.reference_gait import firmware_gait as fg
+from reference_gait import firmware_gait as fg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 REF_ZIP = os.path.join(HERE, "reference", "assemblies.zip")
 PRINT_DIR = sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "hardware", "print")
 

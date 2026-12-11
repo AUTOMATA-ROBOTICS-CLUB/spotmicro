@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 
-from ..sim.mj_runtime import SpotMicroSim, CONTROL_DT
+from sim.mj_runtime import SpotMicroSim, CONTROL_DT
 from .firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT
 from .constants import Gait, Mode
 

@@ -4,7 +4,8 @@ This is for tuning the gait (`g <step height> <steps per s>`) before trying it o
 Each test sends robot commands, waits for the stride to ease in, then measures whole step cycles:
 
   moved    how far the body went per step cycle (forward, left mm, turn deg), and the share of
-           the stride asked for (the feet slip, so it is less than 100%)
+           how far it would go without slipping: each planted foot slides one stride in its
+           STANCE_FRACTION (3/4) of the cycle and some foot is always planted, so 4/3 of the stride
   speed    mm/s along the stride asked for (deg/s when only turning)
   rocking  the largest roll and pitch while walking (deg)
   lag      the largest gap between a servo's target and where it is (deg)
@@ -26,10 +27,9 @@ import math
 
 import numpy as np
 
-from src.firmware import robot_firmware as rf
-from src.firmware.firmware_sim import FirmwareSim
-from src.sim.mj_runtime import SpotMicroSim
-from src.sim.stairs import Stairs
+from firmware import robot_firmware as rf
+from firmware.firmware_sim import FirmwareSim
+from sim.mj_runtime import SpotMicroSim
 
 STANDARD_TESTS = {
     "forward": ["w 60 0 0"],
@@ -87,20 +87,21 @@ def measure(fs: FirmwareSim, commands: list[str], gait: tuple[float, float], cyc
         lowest_pulse, highest_pulse = min(lowest_pulse, pulses.min()), max(highest_pulse, pulses.max())
 
     moved = rf.Stride(along / cycles, across / cycles, turned / cycles)
-    return {"asked": asked, "moved": moved, "share": share_of_asked(asked, moved),
+    return {"asked": asked, "moved": moved, "share": share_of_no_slip(asked, moved),
             "speed": speed(asked, moved, fs.robot.step_rate), "roll": worst_roll, "pitch": worst_pitch,
             "lag": worst_lag, "torque": 100 * full_torque / samples, "pulses": (lowest_pulse, highest_pulse),
             "messages": messages}
 
 
-def share_of_asked(asked: rf.Stride, moved: rf.Stride) -> float | None:
-    """How much of the stride asked for the body made good (%): along the stride if it moves,
-    the turn if it only turns."""
+def share_of_no_slip(asked: rf.Stride, moved: rf.Stride) -> float | None:
+    """How much of the no-slip distance (stride / STANCE_FRACTION per cycle) the body made good
+    (%): along the stride if it moves, the turn if it only turns."""
     length = math.hypot(asked.forward, asked.left)
     if length > 0:
-        return 100 * (moved.forward * asked.forward + moved.left * asked.left) / length ** 2
+        along_stride = (moved.forward * asked.forward + moved.left * asked.left) / length
+        return 100 * along_stride / (length / rf.STANCE_FRACTION)
     if asked.turn != 0:
-        return 100 * moved.turn / asked.turn
+        return 100 * moved.turn / (asked.turn / rf.STANCE_FRACTION)
     return None
 
 
@@ -135,10 +136,9 @@ def main():
                     help="test every step height and rate (with --run's commands, or 'w 60 0 0')")
     ap.add_argument("--cycles", type=int, default=4, help="step cycles to measure (default 4)")
     ap.add_argument("--friction", type=float, help="floor friction (default 1; wood ~0.5, tiles ~0.4)")
-    ap.add_argument("--stairs", type=float, default=0.0, help="a staircase ahead with this step height (m)")
     args = ap.parse_args()
 
-    sim = SpotMicroSim(stairs=Stairs(rise=args.stairs) if args.stairs > 0 else None)
+    sim = SpotMicroSim()
     if args.friction is not None:
         sim.set_floor_friction(args.friction)
     fs = FirmwareSim(sim)

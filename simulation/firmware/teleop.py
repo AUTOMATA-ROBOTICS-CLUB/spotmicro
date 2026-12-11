@@ -2,7 +2,7 @@
 
 Type the robot's serial-monitor commands in the terminal (`w 40 0 0`, `g 30 1.5`, `t 0 10 0`,
 `?` for the list); they go through the firmware's walking code ported to Python
-(src/firmware/robot_firmware.py), so the robot moves as the real one would. The viewer keys change
+(firmware/robot_firmware.py), so the robot moves as the real one would. The viewer keys change
 the stride like the Linux client's keys.
 
 Viewer keys:
@@ -20,7 +20,6 @@ Terminal, besides the robot's commands:
 Examples:
   uv run python -m firmware.teleop
   uv run python -m firmware.teleop --friction 0.4   # a slippery floor
-  uv run python -m firmware.teleop --stairs 0.005   # a staircase ahead with 5 mm steps
 """
 
 import argparse
@@ -33,10 +32,9 @@ import glfw
 import mujoco
 import mujoco.viewer
 
-from src.firmware import robot_firmware as rf
-from src.firmware.firmware_sim import FirmwareSim
-from src.sim.mj_runtime import SpotMicroSim
-from src.sim.stairs import Stairs
+from firmware import robot_firmware as rf
+from firmware.firmware_sim import FirmwareSim
+from sim.mj_runtime import SpotMicroSim
 
 KEY_STRIDE_MM = 10.0  # the Linux client's stride keys (robot.cpp KEY_STRIDE_MM, KEY_TURN_DEG)
 KEY_TURN_DEG = 5.0
@@ -200,9 +198,8 @@ class FirmwareTeleop:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--friction", type=float, help="floor friction (default 1; wood ~0.5, tiles ~0.4)")
-    ap.add_argument("--stairs", type=float, default=0.0, help="a staircase ahead with this step height (m)")
     args = ap.parse_args()
-    sim = SpotMicroSim(stairs=Stairs(rise=args.stairs) if args.stairs > 0 else None)
+    sim = SpotMicroSim()
     if args.friction is not None:
         sim.set_floor_friction(args.friction)
     # Wayland can't report window positions; GLFW warns about it on every launch.

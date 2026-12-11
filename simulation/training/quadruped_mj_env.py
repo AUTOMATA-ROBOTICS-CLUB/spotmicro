@@ -23,11 +23,10 @@ import numpy as np
 import gymnasium as gym
 import mujoco
 
-from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT, MODEL_PATH, TERRAIN_MODEL_PATH
-from src.sim.domain_rand import DomainRandomizer
-from src.sim.terrain import randomize_hfield
-from src.sim.stairs import Stairs
-from src.reference_gait.firmware_gait import (
+from sim.mj_runtime import SpotMicroSim, CONTROL_DT, MODEL_PATH, TERRAIN_MODEL_PATH
+from training.domain_rand import DomainRandomizer
+from sim.terrain import randomize_hfield
+from reference_gait.firmware_gait import (
     GaitController,
     GaitState,
     BodyState,
@@ -77,7 +76,7 @@ class QuadrupedMjEnv(gym.Env):
 
     def __init__(self, randomize: bool = False, episode_seconds: float = 20.0,
                  seed: int | None = None, command: tuple | None = None,
-                 resample_steps: int = 0, terrain: float = 0.0, stairs: float = 0.0):
+                 resample_steps: int = 0, terrain: float = 0.0):
         super().__init__()
         self.randomize = randomize
         self.terrain = terrain  # >0: max bump height (m) of per-episode random heightfield
@@ -86,9 +85,7 @@ class QuadrupedMjEnv(gym.Env):
         self.resample_steps = resample_steps
         self.max_steps = int(episode_seconds / CONTROL_DT)
 
-        # stairs > 0: step height (m) of a staircase ahead of the robot (forward commands meet it)
-        self.sim = SpotMicroSim(TERRAIN_MODEL_PATH if terrain > 0 else MODEL_PATH,
-                                stairs=Stairs(rise=stairs) if stairs > 0 else None)
+        self.sim = SpotMicroSim(TERRAIN_MODEL_PATH if terrain > 0 else MODEL_PATH)
         self.gc = GaitController()
         self.gait = GaitState()
         set_mode(self.gait, TROT)
@@ -253,9 +250,9 @@ class QuadrupedMjEnv(gym.Env):
         return reward, terminated, terms
 
 
-def make_env(randomize=False, seed=0, resample_steps=0, terrain=0.0, stairs=0.0):
+def make_env(randomize=False, seed=0, resample_steps=0, terrain=0.0):
     """Factory for SubprocVecEnv (must be picklable / module-level)."""
     def _thunk():
         return QuadrupedMjEnv(randomize=randomize, seed=seed, resample_steps=resample_steps,
-                              terrain=terrain, stairs=stairs)
+                              terrain=terrain)
     return _thunk

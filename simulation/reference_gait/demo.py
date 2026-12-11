@@ -1,7 +1,7 @@
 import time
 
-from src.reference_gait.constants import Gait
-from src.reference_gait.robot import Robot
+from reference_gait.constants import Gait
+from reference_gait.robot import Robot
 
 def main():
     print("--- Ophelia: stand / walk / rest demo (simulation) ---")

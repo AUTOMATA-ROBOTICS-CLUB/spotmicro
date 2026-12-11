@@ -1,4 +1,4 @@
-"""The MuJoCo robot driven by the robot's own firmware code (src/firmware/robot_firmware.py).
+"""The MuJoCo robot driven by the robot's own firmware code (firmware/robot_firmware.py).
 
 Every 20 ms, as on the robot, the firmware takes one update and its joint angles become the
 servos' targets; then the physics runs for those 20 ms. Commands are the serial monitor's.
@@ -13,9 +13,9 @@ import math
 import mujoco
 import numpy as np
 
-from src.firmware import robot_firmware as rf
-from src.sim.mj_runtime import LEG_NAMES as MUJOCO_LEG_NAMES
-from src.sim.mj_runtime import SpotMicroSim
+from firmware import robot_firmware as rf
+from sim.mj_runtime import LEG_NAMES as MUJOCO_LEG_NAMES
+from sim.mj_runtime import SpotMicroSim
 
 # The MuJoCo model's leg order (fr, fl, rr, rl) as firmware leg numbers (fl, fr, rl, rr).
 FIRMWARE_LEG_FOR = [rf.LEG_NAMES.index(name) for name in MUJOCO_LEG_NAMES]

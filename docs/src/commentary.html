@@ -1,0 +1,404 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ophelia Firmware Commentary</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: the two volumes of a source commentary side by side. The commentary reads down the
+   left; the listing stays on the right and turns to whatever lines the text cites. On phones the
+   listing slides up from the bottom when a reference is tapped. Same tokens as the Field Manual. */
+:root {
+  --paper: #eef1f5;
+  --panel: #ffffff;
+  --ink: #141c25;
+  --muted: #586474;
+  --rule: #d2d9e2;
+  --grid: #e3e8ee;
+  --accent: #2350d6;
+  --accent-soft: #dde5fb;
+  --mark: #fff1c7;
+  --swing: #cf7400;
+  --good: #1d8655;
+  --bad: #c0392b;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --ui: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --step--1: 0.84rem;
+  --step-0: 1.02rem;
+  --step-1: 1.2rem;
+  --step-2: 1.55rem;
+  --step-3: 2rem;
+  --step-4: clamp(2.2rem, 5.6vw, 3.9rem);
+  --bar: 52px;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1318; --panel: #151c23; --ink: #e4e9ef; --muted: #93a0ae; --rule: #28323d; --grid: #1e262f;
+    --accent: #7d9cff; --accent-soft: #1d2a4d; --mark: #3a3214; --swing: #f2ac3a; --good: #4cc38a; --bad: #f0796c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1318; --panel: #151c23; --ink: #e4e9ef; --muted: #93a0ae; --rule: #28323d; --grid: #1e262f;
+  --accent: #7d9cff; --accent-soft: #1d2a4d; --mark: #3a3214; --swing: #f2ac3a; --good: #4cc38a; --bad: #f0796c;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 16px); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step-0); line-height: 1.65; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--panel); }
+.wrap { max-width: 1480px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.12; }
+p { margin: 0; }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--grid); padding: 0.05em 0.3em; border-radius: 4px; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- top bar ---- */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--panel); border-bottom: 1px solid var(--rule); font-family: var(--ui); }
+.top .wrap { display: flex; align-items: center; gap: 16px; height: var(--bar); }
+.brand { font-family: var(--display); font-weight: 800; font-variation-settings: "wdth" 125; letter-spacing: 0.06em; font-size: 0.95rem; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.brand span { color: var(--muted); font-weight: 600; }
+.top .spacer { flex: 1; }
+.top a.link { color: var(--muted); text-decoration: none; font-size: var(--step--1); white-space: nowrap; }
+.top a.link:hover { color: var(--ink); }
+.btn { font-family: var(--ui); font-size: var(--step--1); font-weight: 600; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--muted); }
+#open-source { display: none; }
+
+/* ---- front matter ---- */
+.front { padding-block: 44px 30px; display: grid; gap: 16px; border-bottom: 1px solid var(--rule); margin-bottom: 30px; }
+.eyebrow { font-family: var(--ui); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+.front h1 { font-size: var(--step-4); font-weight: 780; font-variation-settings: "wdth" 108; letter-spacing: -0.01em; max-width: 18ch; }
+.front h1 em { font-style: normal; color: var(--accent); }
+.front .lede { font-size: var(--step-1); max-width: 62ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 26px; font-family: var(--ui); font-size: var(--step--1); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.warn { font-family: var(--ui); font-size: var(--step--1); background: var(--mark); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 14px; max-width: 70ch; }
+
+/* ---- two volumes ---- */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 700px); gap: 32px; align-items: start; padding-bottom: 80px; }
+article { min-width: 0; }
+article > * { max-width: 70ch; }
+
+.toc-box { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 40px; font-family: var(--ui); }
+.toc-box h2 { font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 10px; }
+.toc, .toc ol { list-style: none; margin: 0; padding: 0; }
+.toc { columns: 2 260px; column-gap: 28px; }
+.toc-chap { break-inside: avoid; margin-bottom: 12px; }
+.toc a { color: var(--ink); text-decoration: none; display: grid; grid-template-columns: 2.6em 1fr; font-size: 0.86rem; line-height: 1.45; padding: 1px 0; }
+.toc-chap > a { font-weight: 600; }
+.toc ol a { color: var(--muted); }
+.toc a:hover { color: var(--accent); }
+.toc-no { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+.chap { margin-bottom: 56px; }
+.chap > h2 { font-size: var(--step-3); font-weight: 760; font-variation-settings: "wdth" 106; padding-bottom: 12px; border-bottom: 2px solid var(--ink); margin-bottom: 26px; }
+.chap-no { display: block; font-family: var(--ui); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--accent); font-weight: 600; margin-bottom: 6px; }
+.sec { display: grid; gap: 14px; margin-bottom: 34px; }
+.sec h3 { font-size: var(--step-1); font-weight: 650; display: flex; gap: 12px; align-items: baseline; }
+.sec-no { font-family: var(--mono); font-size: 0.82em; color: var(--accent); font-weight: 500; min-width: 2.6em; }
+.chap > p, .sec p, .sec ul { max-width: 68ch; }
+.chap > p { margin-bottom: 14px; }
+.sec ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+pre.math { margin: 0; font-family: var(--mono); font-size: 0.84rem; line-height: 1.55; background: var(--panel); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 6px; padding: 12px 16px; overflow-x: auto; max-width: 68ch; }
+.note { font-family: var(--ui); font-size: 0.92rem; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px; max-width: 68ch; }
+.note b { color: var(--swing); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.74rem; margin-right: 6px; }
+
+.refs { white-space: nowrap; }
+.rf { font-family: var(--mono); font-size: 0.82em; color: var(--muted); }
+a.ref { font-family: var(--mono); font-size: 0.82em; font-variant-numeric: tabular-nums; color: var(--accent); text-decoration: none; background: var(--accent-soft); border-radius: 4px; padding: 0.05em 0.32em; }
+a.ref:hover { outline: 1px solid var(--accent); }
+a.ref.active { background: var(--accent); color: var(--panel); }
+a.sec-ref { font-family: var(--mono); font-size: 0.86em; text-decoration: none; }
+
+.tbl-wrap { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; font-family: var(--ui); font-size: 0.84rem; }
+th, td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+thead th { font-weight: 600; color: var(--muted); }
+table.incl th span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--mono); font-weight: 500; font-size: 0.78rem; white-space: nowrap; }
+table.incl tbody th { font-family: var(--mono); font-weight: 500; white-space: nowrap; }
+td.inc { text-align: center; }
+td.direct { color: var(--accent); }
+td.via { color: var(--muted); }
+.caption { font-family: var(--ui); font-size: var(--step--1); color: var(--muted); }
+table.xref { width: 100%; }
+table.xref td:first-child { white-space: nowrap; }
+table.xref td:last-child { line-height: 1.9; }
+table.xref .refs { white-space: normal; margin-right: 6px; }
+.dim { color: var(--muted); }
+#index h3 { margin: 26px 0 10px; font-size: var(--step-1); }
+
+/* ---- the listing ---- */
+.pane { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--bar) + 14px); height: calc(100vh - var(--bar) - 28px - env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; min-width: 0; }
+.pane-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--rule); font-family: var(--ui); font-size: var(--step--1); }
+.pane-head select { font-family: var(--mono); font-size: 0.84rem; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 5px 8px; min-width: 0; flex: 1 1 auto; max-width: 280px; }
+.pane-head .sheet { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pane-head .grow { flex: 1; }
+#close-source { display: none; }
+.listing { flex: 1; overflow: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.6; padding: 8px 0 40vh; position: relative; overscroll-behavior: contain; }
+.l { display: grid; grid-template-columns: 3.6em max-content; min-width: 100%; width: max-content; }
+.l .n { color: var(--muted); text-align: right; padding-right: 1.1em; user-select: none; font-variant-numeric: tabular-nums; border-right: 2px solid transparent; }
+.l.cited .n { border-right-color: var(--accent); color: var(--ink); cursor: pointer; }
+.l.cited .n:hover { color: var(--accent); }
+.l .c { white-space: pre; padding: 0 16px 0 12px; }
+.l.hl { background: var(--mark); }
+.l.hl .n { color: var(--ink); font-weight: 600; }
+.t-com { color: var(--muted); font-style: italic; }
+.t-kw { color: var(--accent); }
+.t-str { color: var(--good); }
+.t-num { color: var(--swing); }
+.t-pre { color: var(--bad); }
+.t-raw { color: var(--ink); }
+
+.pop { position: absolute; z-index: 5; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); padding: 8px; font-family: var(--ui); font-size: 0.84rem; display: grid; gap: 2px; min-width: 220px; max-width: 320px; white-space: normal; }
+.pop .pop-h { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; padding: 2px 6px 4px; }
+.pop a { display: grid; grid-template-columns: 2.8em 1fr; gap: 4px; color: var(--ink); text-decoration: none; padding: 4px 6px; border-radius: 5px; }
+.pop a:hover { background: var(--accent-soft); }
+.pop a span:first-child { font-family: var(--mono); color: var(--accent); }
+
+@media (max-width: 1080px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  #open-source { display: inline-block; }
+  #close-source { display: inline-block; }
+  .pane { position: fixed; z-index: 40; top: auto; left: 0; right: 0; bottom: 0; height: min(78vh, 720px); border-radius: 14px 14px 0 0; border-bottom: 0; box-shadow: 0 -12px 40px rgb(0 0 0 / 0.22); transform: translateY(105%); transition: transform 0.25s ease; padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); visibility: hidden; }
+  .pane.open { transform: none; visibility: visible; }
+  .listing { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .pane { transition: none; } }
+@media (max-width: 520px) {
+  .top a.link { display: none; }
+  .brand span { display: none; }
+  .toc { columns: 1; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">OPHELIA <span>· COMMENTARY</span></a>
+    <span class="spacer"></span>
+    <a class="link" href="#contents">Contents</a>
+    <a class="link" href="#index">Index</a>
+    <a class="link" href="index.html">Field Manual</a>
+    <button class="btn" id="open-source" type="button">Source</button>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+  <div class="front">
+    <div class="eyebrow">Automata Robotics Club · ESP32-S3 · Arduino</div>
+    <h1>A Commentary on the <em>Ophelia</em> Firmware</h1>
+    <p class="lede">The robot's source code, read line by line: what each part does, why it is written the way it is, and the maths behind it. Every number in brackets is a line of code; click one and the listing turns to it.</p>
+    <div class="facts" id="facts"></div>
+    <div class="warn" id="stale" hidden></div>
+  </div>
+
+  <div class="layout">
+    <article>
+      <nav class="toc-box" id="contents" aria-label="Contents">
+        <h2>Contents</h2>
+        <!--TOC-->
+      </nav>
+      <!--BODY-->
+      <div class="chap" id="index">
+        <h2><span class="chap-no">Cross reference</span>Index of names</h2>
+        <p>Every function and named constant the firmware defines, where it is defined and every line that uses it. A use is listed only where the name means this definition: <code>outputsOff</code> in <code>calibrate.cpp</code> is a different function from the one in <code>robot.cpp</code>. Comments are not counted. The web page in <code>robot_page.h</code> is left out.</p>
+        <!--INDEX-->
+      </div>
+    </article>
+
+    <aside class="pane" id="pane" aria-label="Source listing">
+      <div class="pane-head">
+        <select id="file" aria-label="Source file"></select>
+        <span class="sheet" id="sheet"></span>
+        <span class="grow"></span>
+        <button class="btn" id="close-source" type="button" aria-label="Close the listing">Close</button>
+      </div>
+      <div class="listing" id="listing" tabindex="0"></div>
+    </aside>
+  </div>
+</div>
+
+<script>
+const FILES = /*FILES*/null;
+const META = /*META*/null;
+
+// ---- Front matter -------------------------------------------------------------------------------
+const dateText = META.date ? new Date(META.date + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+document.getElementById("facts").innerHTML =
+  `<span><b>${FILES.length}</b> files</span><span><b>${META.lines.toLocaleString("en")}</b> lines</span>` +
+  `<span><b>${META.refs}</b> line references</span><span><b>${META.names}</b> names indexed</span>` +
+  `<span>written against commit <b>${META.commit}</b>${dateText ? " · " + dateText : ""}</span>`;
+if (META.changed.length) {
+  const stale = document.getElementById("stale");
+  stale.hidden = false;
+  stale.textContent = "These files changed after the commentary was written, so some line numbers may have moved: " +
+    META.changed.map(p => p.split("/").pop()).join(", ") + ".";
+}
+
+// ---- Highlighting -------------------------------------------------------------------------------
+const KEYWORDS = new Set(("auto bool break case char const constexpr continue default do double else enum false float " +
+  "for if inline int int8_t int16_t int32_t long namespace nullptr operator override return short signed size_t " +
+  "ssize_t static struct switch template this true typename uint8_t uint16_t uint32_t unsigned using void while " +
+  "const_cast static_cast").split(" "));
+const CPP = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(R"(\w*)\([\s\S]*?\)\3")|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(#\s*(?:include|pragma|define|ifndef|ifdef|endif|if|else)\b)|(\b0x[\da-fA-F]+\b|\b\d+(?:\.\d*)?(?:[eE][+-]?\d+)?[fFuUlL]*\b)|([A-Za-z_]\w*)/g;
+const INI = /(;[^\n]*)|(^\[[^\]\n]+\])/gm;
+const escapeHtml = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// [[class or null, text]] for a whole file.
+function tokens(file) {
+  const out = [], text = file.text;
+  const re = file.name.endsWith(".ini") ? INI : CPP;
+  re.lastIndex = 0;
+  let at = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > at) out.push([null, text.slice(at, m.index)]);
+    let cls = null;
+    if (re === INI) cls = m[1] ? "t-com" : "t-kw";
+    else if (m[1]) cls = "t-com";
+    else if (m[2]) cls = "t-raw";
+    else if (m[4]) cls = "t-str";
+    else if (m[5]) cls = "t-pre";
+    else if (m[6]) cls = "t-num";
+    else if (m[7]) cls = KEYWORDS.has(m[7]) ? "t-kw" : null;
+    out.push([cls, m[0]]);
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) out.push([null, text.slice(at)]);
+  return out;
+}
+
+// The file as one HTML string per line, spans closed and reopened across line breaks.
+function htmlLines(file) {
+  const lines = [""];
+  for (const [cls, text] of tokens(file)) {
+    text.split("\n").forEach((part, i) => {
+      if (i > 0) lines.push("");
+      if (part) lines[lines.length - 1] += cls ? `<span class="${cls}">${escapeHtml(part)}</span>` : escapeHtml(part);
+    });
+  }
+  if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
+
+// ---- Citations: which sections cite which lines --------------------------------------------------
+const citations = {}; // path -> line -> [section ids]
+const sectionOf = el => el.closest("section.sec, .chap");
+for (const ref of document.querySelectorAll("a.ref")) {
+  const sec = sectionOf(ref);
+  if (!sec || sec.id === "index") continue;
+  const byLine = (citations[ref.dataset.f] ??= {});
+  for (let n = +ref.dataset.a; n <= +ref.dataset.b; n++) {
+    const list = (byLine[n] ??= []);
+    if (!list.includes(sec.id)) list.push(sec.id);
+  }
+}
+
+// ---- The listing --------------------------------------------------------------------------------
+const pane = document.getElementById("pane");
+const listing = document.getElementById("listing");
+const select = document.getElementById("file");
+const sheet = document.getElementById("sheet");
+const narrow = matchMedia("(max-width: 1080px)");
+let shown = null;
+const rendered = {};
+
+FILES.forEach((f, i) => {
+  const option = document.createElement("option");
+  option.value = f.path;
+  option.textContent = f.path;
+  select.append(option);
+});
+
+function showFile(path) {
+  if (shown === path) return;
+  shown = path;
+  const index = FILES.findIndex(f => f.path === path);
+  const file = FILES[index];
+  rendered[path] ??= htmlLines(file);
+  const cited = citations[path] || {};
+  listing.innerHTML = rendered[path].map((code, i) =>
+    `<div class="l${cited[i + 1] ? " cited" : ""}" data-n="${i + 1}"><span class="n">${i + 1}</span><span class="c">${code || " "}</span></div>`
+  ).join("");
+  select.value = path;
+  sheet.textContent = `file ${index + 1} of ${FILES.length} · ${rendered[path].length} lines`;
+  listing.scrollTop = 0;
+}
+
+function highlight(path, first, last) {
+  showFile(path);
+  closePop();
+  for (const el of listing.querySelectorAll(".l.hl")) el.classList.remove("hl");
+  const rows = [];
+  for (let n = first; n <= last; n++) {
+    const row = listing.children[n - 1];
+    if (row) { row.classList.add("hl"); rows.push(row); }
+  }
+  if (!rows.length) return;
+  // Centre the lines in the listing (or show their start if they don't fit), without moving the page.
+  const top = rows[0].offsetTop, bottom = rows[rows.length - 1].offsetTop + rows[rows.length - 1].offsetHeight;
+  const room = listing.clientHeight;
+  const target = bottom - top < room * 0.8 ? top - (room - (bottom - top)) / 2 : top - 24;
+  listing.scrollTo({ top: Math.max(0, target), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function openSheet() { pane.classList.add("open"); }
+function closeSheet() { pane.classList.remove("open"); }
+
+document.addEventListener("click", e => {
+  const ref = e.target.closest("a.ref");
+  if (!ref) return;
+  e.preventDefault();
+  for (const el of document.querySelectorAll("a.ref.active")) el.classList.remove("active");
+  ref.classList.add("active");
+  if (narrow.matches) openSheet();
+  highlight(ref.dataset.f, +ref.dataset.a, +ref.dataset.b);
+});
+
+select.addEventListener("change", () => showFile(select.value));
+document.getElementById("open-source").addEventListener("click", () => { openSheet(); if (!shown) showFile(FILES[0].path); });
+document.getElementById("close-source").addEventListener("click", closeSheet);
+
+// ---- From a line back to the commentary ---------------------------------------------------------
+let pop = null;
+function closePop() { if (pop) { pop.remove(); pop = null; } }
+
+listing.addEventListener("click", e => {
+  const number = e.target.closest(".l.cited .n");
+  if (!number) { if (!e.target.closest(".pop")) closePop(); return; }
+  closePop();
+  const row = number.parentElement;
+  const ids = (citations[shown] || {})[+row.dataset.n] || [];
+  pop = document.createElement("div");
+  pop.className = "pop";
+  pop.innerHTML = `<div class="pop-h">Line ${row.dataset.n} is explained in</div>` + ids.map(id => {
+    const sec = document.getElementById(id);
+    const no = sec.dataset.no || "";
+    const title = sec.dataset.title || sec.querySelector("h2").lastChild.textContent;
+    return `<a href="#${id}"><span>${no}</span><span>${escapeHtml(title)}</span></a>`;
+  }).join("");
+  pop.style.top = row.offsetTop + row.offsetHeight + 2 + "px";
+  pop.style.left = listing.scrollLeft + 8 + "px";
+  listing.append(pop);
+  pop.addEventListener("click", ev => {
+    const link = ev.target.closest("a");
+    if (!link) return;
+    closePop();
+    if (narrow.matches) closeSheet();
+  });
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (pop) closePop();
+  else if (pane.classList.contains("open")) closeSheet();
+});
+
+showFile("src/robot.cpp");
+</script>

@@ -1,13 +1,17 @@
-"""Build docs/index.html, the Ophelia Field Manual, from the files in docs/src.
+"""Build docs/index.html, the Ophelia Field Manual, and docs/commentary.html from docs/src.
 
 The page is one self-contained HTML file: src/page.html with the firmware maths (src/core.js)
 and the simulator recordings (src/simrec.json) put in place of its two placeholders.
 
-    python docs/build.py
+The commentary is built by build_commentary.py, which this runs too.
+
+    python3 docs/build.py
 """
 
 import json
 from pathlib import Path
+
+import build_commentary
 
 DOCS = Path(__file__).resolve().parent
 SRC = DOCS / "src"
@@ -22,6 +26,7 @@ def main():
     page = page.replace("/*CORE*/", "\n" + core + "\n").replace("/*SIMREC*/null", recordings)
     (DOCS / "index.html").write_text(page)
     print(f"wrote {DOCS / 'index.html'}")
+    build_commentary.build()
 
 
 if __name__ == "__main__":

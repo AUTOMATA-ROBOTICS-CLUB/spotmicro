@@ -10,7 +10,7 @@ reference design.
 | [`hardware/`](hardware/) | Print files, parts list, wiring, power, measured dimensions, servo calibration |
 | [`firmware/`](firmware/) | Arduino (PlatformIO) firmware for the ESP32-S3, one build step at a time |
 | [`simulation/`](simulation/) | MuJoCo simulation of this exact robot: printed parts, measured dimensions, MG996R servos; teleop, gait tuning and RL training |
-| [`docs/`](docs/) | The Ophelia Field Manual: an interactive page explaining the whole robot (open `docs/index.html`) |
+| [`docs/`](docs/) | The Ophelia Field Manual, an interactive page explaining the whole robot (`docs/index.html`), and a line-by-line commentary on the firmware (`docs/commentary.html`) |
 
 ## Getting started
 

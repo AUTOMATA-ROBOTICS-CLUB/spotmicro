@@ -1,0 +1,22 @@
+{
+  "commit": "4ea3265",
+  "date": "2026-12-11",
+  "files": {
+    "platformio.ini": "6190bf84859cf41e",
+    "include/robot_config.h": "f25856e52f274c6c",
+    "include/servo_cal.h": "a188e45072559b6f",
+    "include/leg_kinematics.h": "ccc0320298842ac6",
+    "include/body_kinematics.h": "60c49c51e93f1b0e",
+    "include/gait.h": "7c62bb04c848a80c",
+    "include/imu.h": "ea37bfb33a144f8f",
+    "src/robot.cpp": "851e5f2697626c22",
+    "src/wifi.h": "0cecee61a099c429",
+    "src/robot_page.h": "26d390e9d59692fd",
+    "src/pc_controller.cpp": "457f2b80835a753f",
+    "src/i2c_scan.cpp": "4b9efe797e39f58e",
+    "src/servo_tool.cpp": "ac5bce7c074732d1",
+    "src/calibrate.cpp": "61770c93bcab7acb",
+    "src/calibrate_keys.h": "db4872c71b38b422",
+    "src/leg_ik.cpp": "37ab7f999ab96d9d"
+  }
+}

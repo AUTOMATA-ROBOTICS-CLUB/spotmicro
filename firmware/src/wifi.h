@@ -13,7 +13,7 @@ void onStride(float forward, float left, float turn);
 #include <WiFi.h>
 #include <WiFiUdp.h>
 
-static const char *AP_SSID = "RobotController";
+static const char *AP_SSID = "Ophelia";
 static const char *AP_PASS = "Eojd39tf!";
 static const uint16_t UDP_PORT = 4210;
 

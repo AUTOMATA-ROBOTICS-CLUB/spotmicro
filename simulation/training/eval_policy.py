@@ -4,8 +4,8 @@ Loads the SB3 PPO actor + VecNormalize stats from a run dir and rolls out a comm
 the interactive viewer or headless with tracking metrics.
 
 Examples:
-  python eval_policy.py runs/residual_pure_dr --vx 0.1
-  python eval_policy.py runs/residual_pure_dr --headless
+  uv run python -m training.eval_policy runs/residual_pure_dr --vx 0.1
+  uv run python -m training.eval_policy runs/residual_pure_dr --headless
 """
 
 import argparse

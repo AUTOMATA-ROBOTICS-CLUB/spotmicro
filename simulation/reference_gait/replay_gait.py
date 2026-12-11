@@ -7,10 +7,10 @@ Two uses:
     velocity. This is the numeric validation of the port (forward moves the robot forward, etc.).
 
 Examples:
-  python replay_gait.py --vx 0.1                  # viewer, walk forward
-  python replay_gait.py --vx 0 --vy 0 --yaw 0.8   # viewer, turn in place
-  python replay_gait.py --headless                # validate a battery of commands
-  python replay_gait.py --stairs 0.005 --seconds 30  # viewer, walk over 5 mm stairs
+  uv run python -m reference_gait.replay_gait --vx 0.1                  # viewer, walk forward
+  uv run python -m reference_gait.replay_gait --vx 0 --vy 0 --yaw 0.8   # viewer, turn in place
+  uv run python -m reference_gait.replay_gait --headless                # validate a battery of commands
+  uv run python -m reference_gait.replay_gait --stairs 0.005 --seconds 30  # viewer, walk over 5 mm stairs
 """
 
 import argparse
@@ -19,7 +19,7 @@ import numpy as np
 
 from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT
 from src.sim.stairs import Stairs
-from src.robot.firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT, STAND_Z
+from src.reference_gait.firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT, STAND_Z
 
 
 def rollout(sim, cmd, seconds, viewer=None):

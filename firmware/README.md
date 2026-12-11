@@ -47,7 +47,9 @@ clang-format -i src/*.cpp include/*.h     # or: uvx clang-format -i ...
 | 8 | **Balance**: IMU levelling | ✅ `robot` | `peripherals/imu.h` |
 
 Test the math of steps 4, 5 and 7 in `../simulation` first: it models this robot with the same
-dimensions, servo strength and mass.
+dimensions, servo strength and mass. `firmware/teleop.py` and `firmware/gait_check.py` there run
+`robot`'s own walking code (ported to Python) with the same commands as the serial monitor, so a
+gait (`g`) can be tried in the simulator before the robot (`../simulation/README.md`).
 
 ## servo_tool commands
 
@@ -155,7 +157,7 @@ correction runs up to the limit, and the robot tilts that far once it is put dow
 GY-87 zeroed once with `i0`, here (standing still on a flat floor) or in `calibrate` (body on a flat
 box); the zero is kept in flash.
 
-**WiFi control (step 6).** `robot` runs the "RobotController" access point (`src/wifi.h`). Join it,
+**WiFi control (step 6).** `robot` runs the "Ophelia" access point (`src/wifi.h`). Join it,
 then either:
 
 - open **http://192.168.4.1/** on a phone or laptop: Stand / Rest / Centre / Off buttons, walk

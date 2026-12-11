@@ -6,9 +6,9 @@ With --zero-final the actor output starts at 0, so training begins exactly at th
 and only learns stabilizing corrections.
 
 Examples:
-  python train_mj.py --randomize --zero-final --init-std 0.3 --timesteps 5_000_000 --num-envs 16
-  python train_mj.py --curriculum --resample-steps 300 --tag residual_dr
-  python train_mj.py --smoke           # quick end-to-end sanity run
+  uv run python -m training.train --randomize --zero-final --init-std 0.3 --timesteps 5_000_000 --num-envs 16
+  uv run python -m training.train --curriculum --resample-steps 300 --tag residual_dr
+  uv run python -m training.train --smoke           # quick end-to-end sanity run
 """
 
 import argparse

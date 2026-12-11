@@ -27,7 +27,7 @@ from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT, MODEL_PATH, TERRAIN_MOD
 from src.sim.domain_rand import DomainRandomizer
 from src.sim.terrain import randomize_hfield
 from src.sim.stairs import Stairs
-from src.robot.firmware_gait import (
+from src.reference_gait.firmware_gait import (
     GaitController,
     GaitState,
     BodyState,

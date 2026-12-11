@@ -1,7 +1,7 @@
 """Generate the SpotMicro ESP32 MuJoCo scenes (scene.xml, scene_terrain.xml).
 
 Kinematic skeleton: the leg/body dimensions measured on the printed parts (constants in
-src.robot.firmware_gait), laid out so that each MuJoCo joint angle equals the firmware legIK angle
+src.reference_gait.firmware_gait), laid out so that each MuJoCo joint angle equals the firmware legIK angle
 (theta1, theta2, theta3) in radians.
 
 Visual meshes and mass model: the printed parts (Michael Kubina's SpotMicroESP32 with robjk's reinforced
@@ -19,7 +19,7 @@ import os
 import mujoco
 import numpy as np
 
-from src.robot.firmware_gait import (
+from src.reference_gait.firmware_gait import (
     COXA, COXA_OFFSET, FEMUR, TIBIA, LEG_NAMES, LEG_SIDE, HIP_POS, FOOT_RADIUS, STAND_Z,
     MIN_BODY_HEIGHT, MAX_BODY_HEIGHT,
 )

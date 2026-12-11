@@ -1,6 +1,6 @@
-# SpotMicro — Automata Robotics Club
+# Ophelia — Automata Robotics Club
 
-A SpotMicro quadruped robot: 3D-printed SpotMicroESP32 body (Michael Kubina) with
+Ophelia is our SpotMicro quadruped robot: 3D-printed SpotMicroESP32 body (Michael Kubina) with
 robjk's reinforced shoulders, 12 × MG996R servos, ESP32-S3 + PCA9685, built
 step by step with [SpotMicroESP32-Leika](https://github.com/runeharlyk/SpotMicroESP32-Leika) as the
 reference design.
@@ -21,7 +21,7 @@ reference design.
    ```bash
    cd simulation
    uv sync
-   uv run python teleop.py      # drive it: arrow keys in the viewer, `help` in the terminal
+   uv run python -m firmware.teleop   # the robot's own walking code: type its serial commands
    ```
 
 ## Credits and licences

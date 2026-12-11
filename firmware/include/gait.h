@@ -25,7 +25,7 @@
 // the arc it travels round the body centre for the turn.
 //
 // The swing and stance curves are Leika's (walk_state.h), the same ones the
-// simulator's gait uses (simulation/src/robot/firmware_gait.py).
+// simulator's gait uses (simulation/src/reference_gait/firmware_gait.py).
 
 #include <cmath>
 

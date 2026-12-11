@@ -10,7 +10,7 @@ static const char ROBOT_PAGE[] = R"html(<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SpotMicro</title>
+<title>Ophelia</title>
 <style>
   :root { --bg: #f4f4f2; --card: #fff; --text: #1d1d1b; --muted: #6b6b66;
           --accent: #2f6f4f; --warn: #a33a2a; --line: #dcdcd6; }
@@ -46,7 +46,7 @@ static const char ROBOT_PAGE[] = R"html(<!doctype html>
 </head>
 <body>
 <main>
-  <h1>SpotMicro</h1>
+  <h1>Ophelia</h1>
   <p id="status">connecting...</p>
   <div class="buttons">
     <button class="main" data-cmd="h">Stand</button>

@@ -51,7 +51,7 @@
 // rest pose (close to how the robot lies when limp), one servo at a time, and
 // then the body rises smoothly to the target.
 //
-// WiFi control: the robot runs the "RobotController" access point (wifi.h).
+// WiFi control: the robot runs the "Ophelia" access point (wifi.h).
 // Join it and either
 //   - open http://192.168.4.1/ for buttons and sliders (robot_page.h), or
 //   - run the Linux client (src/pc_controller.cpp) with the keyboard (keys

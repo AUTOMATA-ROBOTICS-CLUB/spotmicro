@@ -2,8 +2,8 @@
 
 Runs the ported firmware gait in a background thread stepping SpotMicroSim at the control rate,
 and maps semantic commands (stand / walk / rest) onto the [vx, vy, yaw] command consumed by the
-analytic gait. This is a thin convenience layer; for visualization/training use replay_gait.py,
-eval_policy.py, or train_mj.py.
+analytic gait. This is a thin convenience layer; for visualization/training use reference_gait/replay_gait.py,
+training/eval_policy.py, or training/train.py.
 """
 
 import threading
@@ -12,7 +12,7 @@ import time
 import numpy as np
 
 from ..sim.mj_runtime import SpotMicroSim, CONTROL_DT
-from ..robot.firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT
+from .firmware_gait import GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT
 from .constants import Gait, Mode
 
 # walk() argument (fraction, -1..1) -> velocity command scaling
@@ -50,7 +50,7 @@ class Robot:
         self._running = True
         self._thread = threading.Thread(target=self._run_loop, daemon=True)
         self._thread.start()
-        print(f"[*] Leika Robot connected to {self.target}")
+        print(f"[*] Ophelia connected to {self.target}")
 
     def disconnect(self):
         print("[*] Disconnecting and putting robot to rest...")

@@ -11,9 +11,9 @@ Viewer keys:
   Delete             reset the robot to the origin
 
 Examples:
-  python teleop.py
-  python teleop.py --terrain 0.02     # random bumps up to 20 mm
-  python teleop.py --stairs 0.005     # staircase ahead with 5 mm steps
+  uv run python -m reference_gait.teleop
+  uv run python -m reference_gait.teleop --terrain 0.02     # random bumps up to 20 mm
+  uv run python -m reference_gait.teleop --stairs 0.005     # staircase ahead with 5 mm steps
 """
 
 import argparse
@@ -31,9 +31,9 @@ import numpy as np
 from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT, MODEL_PATH, TERRAIN_MODEL_PATH
 from src.sim.stairs import Stairs
 from src.sim.terrain import randomize_hfield
-from src.robot.firmware_gait import (GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT,
+from src.reference_gait.firmware_gait import (GaitController, GaitState, BodyState, analytic_gait_action, set_mode, TROT,
                                      CRAWL, STAND_Z)
-from src.leika.robot import MAX_VX, MAX_VY, MAX_YAW
+from src.reference_gait.robot import MAX_VX, MAX_VY, MAX_YAW
 
 VX_STEP, VY_STEP, YAW_STEP = 0.025, 0.015, 0.2
 NARGS = {"vx": 1, "vy": 1, "turn": 1, "step": 1, "roll": 1, "pitch": 1, "twist": 1, "height": 1,

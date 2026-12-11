@@ -1,5 +1,5 @@
 // PC test for include/gait.h: checks the swing and stance curves against the
-// simulator's (simulation/src/robot/firmware_gait.py), that each foot's path
+// simulator's (simulation/src/reference_gait/firmware_gait.py), that each foot's path
 // joins up, that diagonal legs move together, and that a whole cycle at full
 // stride stays within the legs' reach.
 //

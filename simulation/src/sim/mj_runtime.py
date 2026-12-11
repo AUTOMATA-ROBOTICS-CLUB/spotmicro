@@ -13,7 +13,7 @@ import os
 import numpy as np
 import mujoco
 
-from src.robot.firmware_gait import Kinematics, BodyState, STAND_Z
+from src.reference_gait.firmware_gait import Kinematics, BodyState, STAND_Z
 from src.sim.stairs import Stairs, add_stairs
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "..", "resources", "spotmicro_esp32", "scene.xml")
@@ -55,13 +55,24 @@ class SpotMicroSim:
         return self.kin.inverse_kinematics(BodyState())
 
     def reset_to_stand(self):
+        self.reset_to(STAND_Z, self.stand_pose)
+
+    def reset_to(self, base_height: float, joint_angles: np.ndarray):
+        """Puts the robot level at the origin, its base `base_height` (m) up, holding these 12
+        joint angles (rad)."""
         mujoco.mj_resetData(self.model, self.data)
-        stand = self.stand_pose
         a = self.base_qposadr
-        self.data.qpos[a : a + 7] = [0.0, 0.0, STAND_Z, 1.0, 0.0, 0.0, 0.0]
-        self.data.qpos[self.qpos_adr] = stand
+        self.data.qpos[a : a + 7] = [0.0, 0.0, base_height, 1.0, 0.0, 0.0, 0.0]
+        self.data.qpos[self.qpos_adr] = joint_angles
         mujoco.mj_forward(self.model, self.data)
-        self.data.ctrl[self.act_ids] = stand
+        self.data.ctrl[self.act_ids] = joint_angles
+
+    def set_floor_friction(self, friction: float):
+        """Sliding friction between the feet and the floor and stairs (MuJoCo uses the larger of
+        the two geoms', so both are set)."""
+        floor = self.model.geom_bodyid == 0
+        self.model.geom_friction[floor, 0] = friction
+        self.model.geom_friction[self.foot_geom_ids, 0] = friction
 
     def set_joint_targets(self, angles_rad: np.ndarray):
         self.data.ctrl[self.act_ids] = angles_rad

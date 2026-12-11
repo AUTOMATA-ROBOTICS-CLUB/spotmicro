@@ -1,7 +1,7 @@
 """Staircase obstacle: a flight of steps up, a landing, and a flight down, in front of the robot.
 
 Added to the scene at load time (MjSpec), so the rise/tread/count can be chosen per run
-(`--stairs <rise_m>` on replay_gait.py, teleop.py, train_mj.py, eval_policy.py). The steps are
+(`--stairs <rise_m>` on reference_gait/replay_gait.py, reference_gait/teleop.py, training/train.py, training/eval_policy.py). The steps are
 nested box slabs spanning the full width, so the robot can walk over them in either direction.
 Robot forward is -Y, so the stairs start `start` metres ahead of the origin along -Y.
 

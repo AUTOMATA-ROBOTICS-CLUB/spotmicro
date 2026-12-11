@@ -1,7 +1,7 @@
 [project]
-name = "simulation-leika"
+name = "ophelia-simulation"
 version = "0.1.0"
-description = "SpotMicro ESP32 quadruped RL: MuJoCo sim + SB3 PPO residual-gait training"
+description = "Ophelia (SpotMicro ESP32 quadruped): MuJoCo simulation, gait tuning and SB3 PPO residual-gait training"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [

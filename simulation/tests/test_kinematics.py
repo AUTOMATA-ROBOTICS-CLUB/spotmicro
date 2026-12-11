@@ -2,13 +2,13 @@
 
 The load-bearing invariant is that the analytic IK agrees with MuJoCo's own forward kinematics:
 if that drifts, the ported gait places feet in the wrong spot and the residual policy trains on
-a broken baseline. Run: `uv run pytest -q` (or `uv run python tests/test_kinematics.py`).
+a broken baseline. Run: `uv run python -m pytest -q` (or `uv run python tests/test_kinematics.py`).
 """
 
 import numpy as np
 import mujoco
 
-from src.robot import firmware_gait as fg
+from src.reference_gait import firmware_gait as fg
 from src.sim.mj_runtime import SpotMicroSim, CONTROL_DT
 
 MODEL_PATH = "src/resources/spotmicro_esp32/scene.xml"

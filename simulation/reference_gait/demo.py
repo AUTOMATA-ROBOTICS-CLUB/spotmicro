@@ -1,9 +1,10 @@
 import time
 
-from src.leika import Robot, Gait
+from src.reference_gait.constants import Gait
+from src.reference_gait.robot import Robot
 
 def main():
-    print("--- Spot Micro Leika: Visionary API Demo ---")
+    print("--- Ophelia: stand / walk / rest demo (simulation) ---")
     
     # Use the 'with' context manager for automatic safety/cleanup
     with Robot(target="simulation") as spot:

@@ -281,7 +281,7 @@ class Kinematics:
 
 # ---------------------------------------------------------------------------
 # Command -> gait mapping. RL command is body-frame [vx, vy, yaw]. The firmware maps
-# joystick directly to step params; we mirror that with tunable gains (optimize_gait.py
+# joystick directly to step params; we mirror that with tunable gains (reference_gait/optimize_gait.py
 # writes gait_coef.json so a zero-residual rollout roughly tracks commanded velocity).
 # ---------------------------------------------------------------------------
 GAIT_COEF = {

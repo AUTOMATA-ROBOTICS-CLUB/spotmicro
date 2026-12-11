@@ -1,4 +1,4 @@
-# Handoff: SpotMicro (2026-12-02)
+# Handoff: Ophelia, our SpotMicro (2026-12-02)
 
 State of the robot and the code after the work up to commit `2fcca8a`, and what to do next.
 
@@ -81,7 +81,7 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
 - Math in `include/body_kinematics.h`; PC test `firmware/pc_test/body_kinematics_test.cpp` passes.
 - Limits: height 96–190 mm, shift ±50 mm, tilt ±20°. Every move is checked along its whole path.
 - Checked on the robot (2026-12-03): height, tilt, yaw and shift all move the right way.
-- WiFi control (step 6): join the "RobotController" AP, then open http://192.168.4.1/ (buttons and
+- WiFi control (step 6): join the "Ophelia" AP, then open http://192.168.4.1/ (buttons and
   sliders) or run `src/pc_controller.cpp` (keys: arrows shift, PgUp/PgDn height, W/S pitch,
   A/D roll, Q/E yaw). The web page works on the robot (2026-12-03), the keys too (2026-12-08).
 - Walk (step 7): a trot, `include/gait.h` (Leika's curves, matched against the simulator in
@@ -111,7 +111,10 @@ pio run -d firmware -e robot -t upload -t monitor       # steps 5-7: stand, WiFi
    past ~15°: the RR femur (channel 7, centre 287) needs ~90 ticks at the end of a full stride and
    ~78 for a 20° tilt. Every other servo stays above ~104. If that femur ever needs more room,
    move its horn one spline tooth (14.4°, ~32 ticks) and recalibrate it.
-5. **Tune the gait** with `g` (step height, rate) if it needs it on other floors.
+5. **Tune the gait** with `g` (step height, rate) if it needs it on other floors. Try it in the
+   simulator first: `uv run python -m firmware.gait_check --sweep` (in `simulation/`) measures every step height and
+   rate with the robot's own walking code (2026-12-10). It suggests `g 20 1.5` (98 mm/s); at 2 per
+   second and faster the MG996Rs fall behind. `--friction 0.4` for a slippery floor.
 6. ~~**Try the `pc_controller` keyboard keys.**~~ They work with `robot` (2026-12-08), as does the
    DualSense (2026-12-07).
 7. ~~**Step 8 (levelling).**~~ Works standing on a tipped board (2026-12-08). Walking with it on,

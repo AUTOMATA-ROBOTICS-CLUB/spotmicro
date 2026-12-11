@@ -30,6 +30,12 @@ Use the `_long_v4` knee mounts (Kubina's recommendation: the legs fold flat at r
 61.5 mm long; the normal ones (46.5 mm) give a 3 mm shorter upper leg than the simulation uses.
 The shoulder cover and extended servo cap are symmetric, so the same print fits both sides.
 
+Our one change: the femur horns sit in round metal horns, so the extended servo cap is replaced by
+`print/mods/Shoulder_Joint_Servo_Cap_Extended_circle_horn.stl` (robjk's cap with a 20.5 mm round
+pocket, 2.5 mm plate, 9 mm spline hole, 4 × M3 holes on a 14 mm circle), fitted on all four legs.
+The hip horns (in `Outer_Shoulder`) and knee horns (in `Limb_Servohorn_Mount_long_v4`) still sit in
+Kubina's star-horn pockets.
+
 ## Electronics and hardware
 
 | Part | Qty | Notes |
@@ -38,13 +44,13 @@ The shoulder cover and extended servo cap are symmetric, so the same print fits 
 | PCA9685 16-channel servo driver | 1 | address 0x40 |
 | MG996R servo, **180°**, metal gear | 12 (+2 spares) | not the "360°" continuous-rotation version |
 | SZBK07 20 A buck converter | 1 | **servo power**, set to ~6.0 V (MG996R max is 7.2 V) |
-| LM2596 / XL4015 buck converter | 1 | **5 V logic** only (too weak for 12 servos) |
+| XL4015 buck converter | 1 | **5 V logic** only (too weak for 12 servos) |
+| GY-87 IMU (MPU6050 + HMC5883L + BMP180) | 1 | body tilt for levelling (step 8) |
 | 2S LiPo, 2200 mAh, 25C+, XT60 | 1 | ~20–30 min walking; female XT60 on the battery |
 | LiPo balance charger, voltage alarm, LiPo bag | 1 each | |
 | Main switch, 12 V DC 20 A (SPST toggle) | 1 | |
-| Inline fuse ~15–20 A | 1 | |
 | 14–16 AWG silicone wire, XT60 pairs, Dupont wires | – | |
-| Optional: GY-87 IMU, 2 × HC-SR04, 0.96" SSD1306, PAJ7620U2 | – | |
+| Optional: 2 × HC-SR04, 0.96" SSD1306, PAJ7620U2 | – | not used by the firmware yet |
 
 Screws and bearings (Kubina's bill of materials, plus robjk's shoulders): 84 × M2×8 + nuts (servo
 horns, bearing pins), 80 × M3×8 + nuts, 64 × M3×20 + nuts, 12 × 625ZZ ball bearings (8 for Kubina's
@@ -62,30 +68,38 @@ legs, 4 for the shoulder covers).
 | SCL | **GPIO47** |
 | OE, header V+ | not connected |
 
-**GY-87 IMU** on its own I2C bus (MPU6050 at 0x68; mount it flat, X arrow forward):
+**GY-87 IMU** on its own I2C bus (`Wire1`; MPU6050 at 0x68, BMP180 at 0x77):
 
 | GY-87 | ESP32-S3 |
 |---|---|
 | VCC_IN | 5V (or VCC_3.3 to 3V3) |
 | GND | GND |
-| SDA | **GPIO11** |
-| SCL | **GPIO10** |
+| SDA | **GPIO41** |
+| SCL | **GPIO42** |
+
+Not on GPIO 4–13 or 15–18: those are the camera's pins (underlined on the board), and the plugged-in
+camera holds them. Ours is mounted flat, **upside down (components down) with its X arrow pointing
+to the robot's left**; the firmware is told so by `IMU_YAW_DEG` (90) and `IMU_UPSIDE_DOWN` (true) in
+`firmware/include/robot_config.h`. Mounted another way, change those two and zero it again with
+`i0`.
 
 **Power:**
 
 ```
-2S LiPo ──► fuse ──► switch ─┬─► SZBK07 (~6.0 V) ──► PCA9685 screw terminal V+ / GND  (servos)
-                             └─► LM2596/XL4015 (5.0 V) ──► ESP32 5V / GND              (logic)
+2S LiPo ──► switch ─┬─► SZBK07 (~6.0 V) ──► PCA9685 screw terminal V+ / GND  (servos)
+                    └─► XL4015 (5.0 V) ───► ESP32 5V / GND                     (logic)
 ```
 
 Set both converters with a multimeter **before** connecting anything. Connect all grounds together.
 Add a 470–1000 µF capacitor across the PCA9685 screw terminal.
 
-**Servos** (brown = GND, red = V+, orange = PWM) on PCA9685 channels:
+**Servos** (brown = GND, red = V+, orange = PWM) on PCA9685 channels, as in `DEFAULT_CAL`
+(`firmware/include/robot_config.h`; to move a joint to another channel, change it there or use `m`
+in `calibrate`):
 
 | Channel | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Leg | FL | FL | FL | FR | FR | FR | RL | RL | RL | RR | RR | RR |
+| Leg | FR | FR | FR | FL | FL | FL | RR | RR | RR | RL | RL | RL |
 | Joint | hip | femur | knee | hip | femur | knee | hip | femur | knee | hip | femur | knee |
 
 Where the servos sit: each servo rides in the link it moves, with its horn on the link above. The
@@ -117,34 +131,26 @@ Use the `servo_tool` firmware step (see `../firmware/README.md`). Always calibra
 same PWM value gives a ~20% different pulse at 60 Hz, so numbers found at another frequency don't
 carry over.
 
-Reference pose = **standing pose** (every servo at its centre pulse): hips level with the leg
-straight down, upper legs **58° back** from vertical, knees bent **107°** (73° between upper and
-lower leg). These were the leg IK angles at the default body height; with the measured Kubina
-legs the IK gives 55° / 106° there, so standing at the default height is within ~3° of every
-servo's centre. Keep the reference as it is: the calibration table is relative to it.
+Reference pose (every servo at its centre pulse): hips with the leg **straight down**, upper legs
+**vertical**, knees bent at a **right angle**. Each is easy to check with a set square. Standing is
+upper legs 58° back and knees bent 107°. Joint angles: hip 0 = straight down (+ = foot outward),
+femur 0 = vertical (negative = back), knee 0 = straight (positive = bent).
 
 1. Horns off. `servo_tool`: `a` (all servos), `p 306`: every servo goes to its nominal centre.
-2. Attach the horns and legs close to the standing pose (the 25-tooth spline allows ~14° steps).
-   Hold the robot up so the legs hang free.
-3. Per servo: `c <n>`, then `+` / `-` until the joint is in the standing pose. Write down the
-   value: that is the servo's centre. Put the values in `DEFAULT_CAL` in
-   `firmware/include/robot_config.h`.
-4. Flash `calibrate`. Per joint (`j <n>`):
-   - `h`, then check the angle with a protractor; fix it with `+` / `-` (this moves the centre).
-   - femur: `g 0` should make the upper leg vertical. knee: `g 90` should make a right angle
-     between the leg parts. hip: `g 20` should swing the foot 20° **outward**
-     (away from the body), on every leg.
-   - Wrong way: `d`. Right way but too far / not far enough: adjust `t`, then `h` again.
-5. `l` to check each joint's reachable range, then `w` to save to flash.
+2. Attach the horns and legs close to the reference pose (the 25-tooth spline moves in 14.4°
+   steps, ~32 ticks). Hold the robot up so the legs hang free.
+3. Flash `calibrate`. Per joint (`j <n>`):
+   - hip `g 0`, femur `g 0`, knee `g 90`, then `+` / `-` until the joint is really in the
+     reference pose (this moves its centre).
+   - Check the direction: hip `g 20` should swing the foot 20° **outward** (away from the body) on
+     every leg; femur `g -30` swings the upper leg back; knee `g 120` bends the knee more.
+   - Wrong way: `d`. Right way but too far / not far enough: adjust `t`, or mark two angles ≥ 30°
+     apart with `k <deg>`.
+4. `l` to check each joint's reachable range, then `w` to save to flash. Copy the table into
+   `DEFAULT_CAL` in `firmware/include/robot_config.h` so a fresh flash starts from it.
+5. Level the body with the GY-87 (`i0`, `i`): see `calibrate commands` in `../firmware/README.md`.
 
-Our hand-measured standing pose (2026-11-12):
-
-| Leg | Hip | Femur | Knee |
-|---|---|---|---|
-| Front left | 306 | 180 | 400 |
-| Front right | 470 | 432 | 194 |
-| Rear left | 295 | 180 | 406 |
-| Rear right | 310 | 490 | 194 |
+The current centres and directions are in `DEFAULT_CAL`.
 
 ## Credits
 

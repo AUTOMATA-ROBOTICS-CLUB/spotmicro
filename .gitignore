@@ -16,3 +16,6 @@ firmware/src/pc_controller
 firmware/pc_test/leg_kinematics_test
 firmware/pc_test/body_kinematics_test
 firmware/pc_test/gait_test
+
+# KiCad files left behind by the main-pcb branch (the board lives there, not on main)
+hardware/pcb/

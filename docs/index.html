@@ -1,0 +1,2136 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ophelia Field Manual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: a bench manual. Each section pairs a short explanation (left) with a live
+   instrument (right) running the robot's own math; it stacks to one column on phones. */
+:root {
+  --paper: #eef1f5;
+  --panel: #ffffff;
+  --ink: #141c25;
+  --muted: #586474;
+  --rule: #d2d9e2;
+  --grid: #e3e8ee;
+  --accent: #2350d6;
+  --accent-soft: #dde5fb;
+  --swing: #cf7400;
+  --swing-soft: #fbe7cb;
+  --bad: #c0392b;
+  --bad-soft: #f8dedb;
+  --good: #1d8655;
+  --far: #9aa6b4;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --step--1: 0.84rem;
+  --step-0: 1rem;
+  --step-1: 1.2rem;
+  --step-2: 1.55rem;
+  --step-3: 2.1rem;
+  --step-4: clamp(2.6rem, 7vw, 4.6rem);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1318; --panel: #151c23; --ink: #e4e9ef; --muted: #93a0ae; --rule: #28323d; --grid: #1e262f;
+    --accent: #7d9cff; --accent-soft: #1d2a4d; --swing: #f2ac3a; --swing-soft: #3a2a10; --bad: #f0796c; --bad-soft: #3b1d1a;
+    --good: #4cc38a; --far: #5d6977; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1318; --panel: #151c23; --ink: #e4e9ef; --muted: #93a0ae; --rule: #28323d; --grid: #1e262f;
+  --accent: #7d9cff; --accent-soft: #1d2a4d; --swing: #f2ac3a; --swing-soft: #3a2a10; --bad: #f0796c; --bad-soft: #3b1d1a;
+  --good: #4cc38a; --far: #5d6977; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); font-size: var(--step-0); line-height: 1.6; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--panel); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.1; }
+h2 { font-size: var(--step-3); font-variation-settings: "wdth" 112; font-weight: 750; letter-spacing: -0.01em; }
+h3 { font-size: var(--step-1); font-variation-settings: "wdth" 100; font-weight: 650; }
+p { margin: 0; max-width: 66ch; }
+code, .mono { font-family: var(--mono); font-size: 0.9em; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- top bar ---- */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--panel); border-bottom: 1px solid var(--rule); }
+.top .wrap { display: flex; align-items: center; gap: 18px; height: 52px; }
+.brand { font-family: var(--display); font-weight: 800; font-variation-settings: "wdth" 125; letter-spacing: 0.06em; font-size: 0.95rem; white-space: nowrap; }
+.top nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.top nav::-webkit-scrollbar { display: none; }
+.top nav a { color: var(--muted); text-decoration: none; font-size: var(--step--1); padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+.top nav a:hover { color: var(--ink); background: var(--grid); }
+
+/* ---- hero ---- */
+.hero { padding-block: 40px 28px; }
+.hero-head { display: grid; gap: 14px; margin-bottom: 22px; }
+.hero h1 { font-size: var(--step-4); font-weight: 800; font-variation-settings: "wdth" 125; letter-spacing: 0.02em; text-transform: uppercase; }
+.hero h1 span { color: var(--accent); }
+.lede { font-size: var(--step-1); color: var(--muted); max-width: 60ch; }
+.stage { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+.stage-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+@media (max-width: 900px) { .stage-grid { grid-template-columns: minmax(0, 1fr); } }
+.stage-view { position: relative; border-right: 1px solid var(--rule); min-width: 0; display: flex; flex-direction: column; }
+@media (max-width: 900px) { .stage-view { border-right: 0; border-bottom: 1px solid var(--rule); } }
+#heroCanvas { display: block; width: 100%; flex: 1 1 340px; min-height: 300px; height: 0; }
+.readout { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 10px 16px; border-top: 1px solid var(--rule); font-family: var(--mono); font-size: var(--step--1); color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout b { color: var(--ink); font-weight: 500; }
+.stage-side { display: grid; align-content: start; gap: 14px; padding: 16px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--step--1); color: var(--muted); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+
+/* controls */
+.controls { display: grid; gap: 10px; }
+.ctl { display: grid; grid-template-columns: 7.5em minmax(0, 1fr) 4.6em; align-items: center; gap: 10px; font-size: var(--step--1); }
+.ctl label { color: var(--muted); }
+.ctl output { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; }
+button, select { font: inherit; font-size: var(--step--1); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.console { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--paper); }
+.console-log { height: 128px; overflow-y: auto; padding: 8px 10px; font-family: var(--mono); font-size: 0.78rem; line-height: 1.5; }
+.console-log .cmd { color: var(--accent); }
+.console-log .bad { color: var(--bad); }
+.console-log .ok { color: var(--good); }
+.console form { display: flex; border-top: 1px solid var(--rule); }
+.console input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 0.85rem; color: var(--ink); background: var(--panel); border: 0; padding: 8px 10px; }
+.console button { border: 0; border-left: 1px solid var(--rule); border-radius: 0; }
+
+/* servo table */
+.servos { display: grid; grid-template-columns: 2.6em repeat(3, minmax(0, 1fr)); gap: 4px; font-size: 0.74rem; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.servos .hd { color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-family: var(--body); font-size: 0.68rem; }
+.servos .leg { color: var(--muted); align-self: center; }
+.cell { background: var(--paper); border-radius: 5px; padding: 4px 6px; display: grid; gap: 3px; min-width: 0; }
+.cell .v { display: flex; justify-content: space-between; gap: 4px; }
+.cell .bar { height: 4px; background: var(--grid); border-radius: 2px; position: relative; }
+.cell .bar i { position: absolute; top: -2px; width: 2px; height: 8px; background: var(--accent); border-radius: 1px; }
+.cell.warn .bar i { background: var(--bad); }
+.cell .ch { color: var(--muted); }
+
+/* ---- sections ---- */
+section.part { padding-block: 56px; border-top: 1px solid var(--rule); }
+.part-head { display: grid; gap: 10px; margin-bottom: 28px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.part-head p { color: var(--muted); font-size: var(--step-1); max-width: 62ch; }
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 28px; align-items: start; }
+.bench + .bench { margin-top: 44px; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.prose { display: grid; gap: 14px; min-width: 0; }
+.prose ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.instrument { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px; display: grid; gap: 12px; min-width: 0; }
+.instrument canvas { display: block; width: 100%; border-radius: 6px; background: var(--paper); touch-action: none; }
+.cap { font-size: var(--step--1); color: var(--muted); }
+.math { font-family: var(--mono); font-size: 0.82rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; line-height: 1.65; font-variant-numeric: tabular-nums; }
+.math .n { color: var(--accent); }
+.math .c { color: var(--muted); }
+.step-tag { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+.step-tag b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--panel); font-weight: 600; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; background: var(--paper); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.mono, td code { font-family: var(--mono); }
+.pill { display: inline-block; font-family: var(--mono); font-size: 0.72rem; padding: 1px 7px; border-radius: 99px; background: var(--grid); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: color-mix(in oklab, var(--good) 18%, var(--panel)); color: var(--good); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.sw { background: var(--swing-soft); color: var(--swing); }
+
+/* chain overview */
+.chain { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.chain a { display: grid; gap: 4px; padding: 12px; text-decoration: none; color: var(--ink); border-right: 1px solid var(--rule); min-width: 0; }
+.chain a:last-child { border-right: 0; }
+.chain a:hover { background: var(--accent-soft); }
+.chain b { font-family: var(--mono); color: var(--accent); font-size: 0.8rem; }
+.chain span { font-size: 0.86rem; line-height: 1.3; }
+.chain small { color: var(--muted); font-size: 0.74rem; line-height: 1.3; }
+@media (max-width: 900px) { .chain { grid-template-columns: minmax(0, 1fr); } .chain a { border-right: 0; border-bottom: 1px solid var(--rule); } .chain a:last-child { border-bottom: 0; } }
+
+/* hardware diagram */
+.specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.spec { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.spec .k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.spec .v { font-family: var(--mono); font-size: 0.9rem; }
+.flow { display: grid; gap: 8px; }
+.flow-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--step--1); }
+.node { border: 1px solid var(--rule); background: var(--paper); border-radius: 7px; padding: 5px 9px; }
+.node b { font-family: var(--mono); font-weight: 500; }
+.arrow { color: var(--muted); font-family: var(--mono); }
+
+/* heatmap */
+.heat { display: grid; grid-template-columns: 4.5em repeat(5, minmax(0, 1fr)); gap: 3px; font-family: var(--mono); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.heat .hd { color: var(--muted); text-align: center; align-self: end; padding-bottom: 2px; font-size: 0.72rem; }
+.heat .rh { color: var(--muted); align-self: center; font-size: 0.72rem; }
+.heat button { border-radius: 5px; padding: 10px 2px; text-align: center; border: 1px solid transparent; color: var(--ink); }
+.heat button.sel { border-color: var(--ink); }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; border-right: 1px solid var(--rule); background: var(--panel); }
+.seg button:last-child { border-right: 0; }
+
+.ik-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+#ikFront { height: 330px; }
+@media (max-width: 600px) {
+  .ik-grid { grid-template-columns: minmax(0, 1fr); }
+  #ikFront { height: 230px; }
+  #heroCanvas { flex: none; height: 250px; min-height: 0; }
+}
+.tick { display: grid; grid-template-columns: 2.4fr 0.9fr repeat(10, minmax(0, 1fr)) 2fr; gap: 3px; }
+.tick button { padding: 10px 0; font-family: var(--mono); font-size: 0.72rem; border-radius: 5px; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tick .fw { background: var(--accent-soft); }
+.tick .hand { background: var(--paper); }
+.tick .phys { background: var(--grid); }
+.tick .meas { background: var(--swing-soft); }
+.tick button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.tick-detail { min-height: 170px; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; font-size: var(--step--1); display: grid; gap: 8px; align-content: start; }
+.tick-detail h4 { margin: 0; font-family: var(--display); font-size: 1rem; font-weight: 650; }
+.tick-detail p { max-width: none; }
+ol.stages { margin: 0; padding-left: 1.3em; display: grid; gap: 5px; }
+.massgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.mass { display: grid; grid-template-columns: auto minmax(40px, 1fr) auto; gap: 5px 8px; align-items: center; font-size: var(--step--1); }
+.mass .bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.mass .bar i { display: block; height: 100%; background: var(--accent); }
+.mass .mono { text-align: right; font-variant-numeric: tabular-nums; }
+footer { border-top: 1px solid var(--rule); padding-block: 36px 56px; color: var(--muted); font-size: var(--step--1); }
+footer .wrap { display: grid; gap: 10px; }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">OPHELIA</div>
+    <nav aria-label="Sections">
+      <a href="#live">Live</a>
+      <a href="#build">Hardware</a>
+      <a href="#commands">Commands</a>
+      <a href="#chain">Signal chain</a>
+      <a href="#gait">Gait</a>
+      <a href="#pose">Body pose</a>
+      <a href="#ik">Leg IK</a>
+      <a href="#pulse">Servo pulse</a>
+      <a href="#level">Levelling</a>
+      <a href="#sim">Simulator</a>
+      <a href="#code">Code map</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ================= HERO ================= -->
+<section class="hero" id="live">
+  <div class="wrap">
+    <div class="hero-head">
+      <div class="eyebrow">Automata Robotics Club · SpotMicro quadruped</div>
+      <h1>Ophelia<span>.</span></h1>
+      <p class="lede">A 3D-printed robot dog with 12 servos and an ESP32-S3. Everything that moves on this page runs Ophelia's own firmware math, ported line for line from <code>robot.cpp</code> and checked against it. Type the same commands you would type into the serial monitor.</p>
+    </div>
+
+    <div class="stage">
+      <div class="stage-grid">
+        <div class="stage-view">
+          <canvas id="heroCanvas" aria-label="Side view of Ophelia, animated from the firmware's gait and leg kinematics"></canvas>
+          <div class="readout" id="heroReadout"></div>
+        </div>
+        <div class="stage-side">
+          <div class="legend">
+            <span><i class="swatch" style="background:var(--ink)"></i>near legs (left side)</span>
+            <span><i class="swatch" style="background:var(--far)"></i>far legs (right side)</span>
+            <span><i class="swatch" style="background:var(--swing)"></i>foot in the air</span>
+          </div>
+          <div class="controls">
+            <div class="ctl"><label for="cStride">Stride fwd</label><input id="cStride" type="range" min="-60" max="60" step="5" value="40"><output id="oStride">40 mm</output></div>
+            <div class="ctl"><label for="cTurn">Turn</label><input id="cTurn" type="range" min="-15" max="15" step="1" value="0"><output id="oTurn">0°</output></div>
+            <div class="ctl"><label for="cHeight">Step height</label><input id="cHeight" type="range" min="5" max="40" step="1" value="20"><output id="oHeight">20 mm</output></div>
+            <div class="ctl"><label for="cRate">Steps / s</label><input id="cRate" type="range" min="0.5" max="2.5" step="0.1" value="1"><output id="oRate">1.0</output></div>
+            <div class="ctl"><label for="cBody">Body height</label><input id="cBody" type="range" min="96" max="190" step="2" value="146"><output id="oBody">146 mm</output></div>
+            <div class="ctl"><label for="cPitch">Pitch</label><input id="cPitch" type="range" min="-20" max="20" step="1" value="0"><output id="oPitch">0°</output></div>
+          </div>
+          <div class="btns">
+            <button type="button" data-cmd="h">Stand <code>h</code></button>
+            <button type="button" data-cmd="z">Rest <code>z</code></button>
+            <button type="button" data-cmd="c">Centre <code>c</code></button>
+            <button type="button" data-cmd="w">Stop <code>w</code></button>
+            <button type="button" id="playBtn" aria-pressed="false">Pause</button>
+          </div>
+          <div class="console">
+            <div class="console-log" id="log" aria-live="polite"></div>
+            <form id="cmdForm" autocomplete="off">
+              <label class="visually-hidden" for="cmdIn" hidden>Command</label>
+              <input id="cmdIn" placeholder="type a command: w 30 0 5, t 0 10 0, g 30 1.5, b 170" spellcheck="false">
+              <button type="submit">Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div style="padding:14px 16px;border-top:1px solid var(--rule);display:grid;gap:8px">
+        <div class="cap">The 12 servos right now: channel on the PCA9685, joint angle, and the pulse in ticks. The bar spans the allowed range 70–600 ticks.</div>
+        <div class="servos" id="servoGrid"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HARDWARE ================= -->
+<section class="part" id="build">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">What she is made of</div>
+      <h2>Printed body, twelve servos, two I2C buses</h2>
+      <p>Michael Kubina's SpotMicroESP32 frame with robjk's reinforced shoulders, printed in PLA, with TPU feet. Each leg has three MG996R servos: the hip swings the leg sideways, the femur swings the upper leg, the knee bends the lower leg.</p>
+    </div>
+    <div class="bench">
+      <div class="prose">
+        <div class="specs">
+          <div class="spec"><span class="k">Brain</span><span class="v">ESP32-S3 WROOM (N8R8)</span></div>
+          <div class="spec"><span class="k">Servo driver</span><span class="v">PCA9685 · 0x40 · 50 Hz</span></div>
+          <div class="spec"><span class="k">Servos</span><span class="v">12 × MG996R, ~10 kg·cm</span></div>
+          <div class="spec"><span class="k">IMU</span><span class="v">GY-87 (MPU6050 0x68)</span></div>
+          <div class="spec"><span class="k">Battery</span><span class="v">2S LiPo 2200 mAh</span></div>
+          <div class="spec"><span class="k">Mass</span><span class="v">~2.13 kg</span></div>
+        </div>
+        <div class="flow">
+          <h3>Power</h3>
+          <div class="flow-row"><span class="node"><b>2S LiPo</b> 7.4 V</span><span class="arrow">→ switch →</span><span class="node"><b>SZBK07</b> ~6.0 V</span><span class="arrow">→</span><span class="node">PCA9685 V+ → 12 servos</span></div>
+          <div class="flow-row"><span class="arrow" style="visibility:hidden">2S LiPo 7.4 V → switch</span><span class="arrow">↳</span><span class="node"><b>XL4015</b> 5.0 V</span><span class="arrow">→</span><span class="node">ESP32-S3 5V</span></div>
+          <h3 style="margin-top:8px">Signals</h3>
+          <div class="flow-row"><span class="node">ESP32 <b>Wire</b> SDA 21 / SCL 47</span><span class="arrow">→</span><span class="node">PCA9685 → 12 PWM outputs</span></div>
+          <div class="flow-row"><span class="node">ESP32 <b>Wire1</b> SDA 41 / SCL 42</span><span class="arrow">→</span><span class="node">GY-87, mounted upside down, X arrow to the left</span></div>
+          <p class="cap">Two separate buses: GPIO 4–13 and 15–18 belong to the plugged-in camera, so the IMU moved to 41/42.</p>
+        </div>
+      </div>
+      <div class="instrument">
+        <canvas id="topCanvas" style="height:380px" aria-label="Top view of the body with every servo's channel"></canvas>
+        <div class="cap" id="topInfo">Point at a joint to see its servo. Measured in Kubina's CAD assembly: body length 205.9 mm between the front and rear femur axes, 78 mm between the left and right hip axes, the leg plane 60.9 mm out from the hip axis.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMMANDS ================= -->
+<section class="part" id="commands">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">How she is told what to do</div>
+      <h2>Three ways in, one set of commands</h2>
+      <p>The serial monitor, the web page and the PC controller all end up calling the same <code>runCommand</code> in <code>robot.cpp</code>. Every 20 ms the robot then takes one step of its update loop.</p>
+    </div>
+    <div class="bench">
+      <div class="prose">
+        <h3>Inputs</h3>
+        <ul>
+          <li><b>Serial monitor</b>, 115200 baud: type <code>w 40 0 0</code> and press Enter.</li>
+          <li><b>Web page</b>: join the WiFi network <code>Ophelia</code>, open <code>http://192.168.4.1/</code>. Buttons and sliders send the same commands.</li>
+          <li><b>PC controller</b> (<code>pc_controller.cpp</code>, Linux): sends UDP packets to port 4210. A 4-byte packet is a key code (big-endian Linux evdev code); text <code>stride &lt;fwd&gt; &lt;left&gt; &lt;turn&gt;</code> comes from the DualSense right stick every 100 ms. If no stride arrives for 0.5 s, the robot stops walking.</li>
+        </ul>
+        <h3>The 20 ms update loop</h3>
+        <ul>
+          <li>Run the IMU's tilt filter (gyro + accelerometer).</li>
+          <li>Move the body one step along its current move (height, shift, tilt).</li>
+          <li>Ease the stride towards the one asked for, move the step clock on.</li>
+          <li>Update the levelling correction, if levelling is on.</li>
+          <li>Work out all 12 joint angles and pulses; if any foot is out of reach or any pulse is outside 70–600, skip this update and slow to a stop.</li>
+          <li>Send the 12 pulses to the PCA9685.</li>
+        </ul>
+      </div>
+      <div class="instrument">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Command</th><th>Does</th><th>Keys / DualSense</th></tr></thead>
+            <tbody>
+              <tr><td><code>h</code> / <code>z</code></td><td>stand at 146 mm / rest at 96 mm</td><td>H, Z · Cross, Circle</td></tr>
+              <tr><td><code>b &lt;mm&gt;</code></td><td>body height, 96–190 mm</td><td>PgUp/PgDn · R1/L1</td></tr>
+              <tr><td><code>s &lt;fwd&gt; &lt;left&gt;</code></td><td>shift the body over the feet, ±50 mm</td><td>arrows · d-pad</td></tr>
+              <tr><td><code>t &lt;roll&gt; &lt;pitch&gt; &lt;yaw&gt;</code></td><td>tilt the body, ±20°</td><td>W/S, A/D, Q/E · R2/L2</td></tr>
+              <tr><td><code>c</code></td><td>centre: no shift or tilt</td><td>C · Triangle</td></tr>
+              <tr><td><code>w &lt;fwd&gt; &lt;left&gt; &lt;turn&gt;</code></td><td>walk: stride per step cycle, ±60 mm, ±30 mm, ±15°; <code>w</code> alone stops</td><td>I/K, J/L, N/M, Space · right stick, PS</td></tr>
+              <tr><td><code>g &lt;mm&gt; &lt;per s&gt;</code></td><td>step height 5–40 mm, 0.5–2.5 steps per second</td><td>–</td></tr>
+              <tr><td><code>l</code></td><td>levelling with the GY-87 on / off</td><td>V · Options</td></tr>
+              <tr><td><code>i</code> / <code>i0</code></td><td>tilt readout / zero the IMU on a flat floor</td><td>–</td></tr>
+              <tr><td><code>p</code> / <code>o</code></td><td>print the pose / servos off</td><td>P, O · Square</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap">Signs: pitch + = nose up, roll + = right side down, yaw and turn + = nose turns left.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SIGNAL CHAIN ================= -->
+<section class="part" id="chain">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">From command to servo</div>
+      <h2>The signal chain, in the order the firmware runs it</h2>
+      <p>A walk command passes through seven steps before a servo moves. Each one is a few lines of maths; the sections below let you play with each step on its own.</p>
+    </div>
+    <div class="chain">
+      <a href="#s1"><b>1</b><span>Stride eases in</span><small>40 mm/s, 10°/s</small></a>
+      <a href="#s2"><b>2</b><span>Step clock</span><small>phase 0→1, legs offset</small></a>
+      <a href="#s3"><b>3</b><span>Foot path</span><small>stance line, swing curve</small></a>
+      <a href="#s4"><b>4</b><span>Turning</span><small>chord of an arc</small></a>
+      <a href="#pose"><b>5</b><span>Body pose</span><small>ground → leg frame</small></a>
+      <a href="#ik"><b>6</b><span>Leg IK</span><small>foot → 3 angles</small></a>
+      <a href="#pulse"><b>7</b><span>Servo pulse</span><small>angle → ticks</small></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= GAIT ================= -->
+<section class="part" id="gait">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">Steps 1–4 · <code>gait.h</code></div>
+      <h2>The trot</h2>
+      <p>Diagonal legs step together: front-left with rear-right, front-right with rear-left. Each foot spends three quarters of the cycle on the ground, so all four feet are down twice per cycle. These views follow the robot at the top of the page.</p>
+    </div>
+
+    <div class="bench" id="s1">
+      <div class="prose">
+        <span class="step-tag"><b>1</b> Stride eases in</span>
+        <p>The stride is how far each planted foot slides back under the body during its stance. The firmware never jumps to a new stride: every 20 ms it moves the stride at most 0.8 mm (40 mm/s) and the turn at most 0.2° (10°/s) towards the target, so a foot on the ground never jumps.</p>
+        <div class="math">stride += clamp(target − stride, <span class="n">−0.8</span>, <span class="n">+0.8</span>) mm   <span class="c">every 20 ms</span>
+turn   += clamp(target − turn,   <span class="n">−0.2</span>, <span class="n">+0.2</span>) °</div>
+        <p>Once the stride is back to zero, the feet keep stepping until the next moment all four are down, then stop.</p>
+      </div>
+      <div class="instrument">
+        <canvas id="strideCanvas" style="height:170px" aria-label="Stride over the last 6 seconds"></canvas>
+        <div class="cap">The last 6 seconds: <span style="color:var(--muted)">dashed</span> = stride asked for, <span style="color:var(--accent)">solid</span> = stride in use. Move the stride slider at the top to see it ease.</div>
+      </div>
+    </div>
+
+    <div class="bench" id="s2">
+      <div class="prose">
+        <span class="step-tag"><b>2</b> The step clock</span>
+        <p>A phase runs from 0 to 1 once per step cycle. Each leg reads it with its own offset; a leg is on the ground while its own phase is at most 0.75.</p>
+        <div class="math">phase     = (phase + rate × <span class="n">0.02</span>) mod 1
+leg_phase = (phase + offset) mod 1     <span class="c">FL 0.5 · FR 0 · RL 0 · RR 0.5</span>
+on ground  if leg_phase ≤ <span class="n">0.75</span></div>
+      </div>
+      <div class="instrument">
+        <canvas id="clockCanvas" style="height:190px" aria-label="Gait diagram: when each leg is on the ground"></canvas>
+        <div class="cap">Gait diagram for two cycles. Bars are feet on the ground, gaps are feet in the air; the line is now.</div>
+      </div>
+    </div>
+
+    <div class="bench" id="s3">
+      <div class="prose">
+        <span class="step-tag"><b>3</b> Foot path</span>
+        <p><b>Stance:</b> the foot slides in a straight line from half a stride ahead to half a stride behind, pressing 2 mm down in the middle to take the weight.</p>
+        <p><b>Swing:</b> the foot follows a Bézier curve through 12 control points (Leika's design). It first pulls back past where it lifted, then swings forward and overshoots before landing at half a stride ahead. Flat points at both ends make it lift and land gently.</p>
+        <div class="math">stance: t = leg_phase / 0.75
+        along = 0.5 − t        up = −2 mm · sin(πt)
+swing:  t = (leg_phase − 0.75) / 0.25
+        curve(t) = Σ C(11,i) · tⁱ · (1−t)¹¹⁻ⁱ · P[i]
+        along = 0.5 · curve(along points)
+        up    = step height · curve(up points)</div>
+        <p><b>How far the body goes.</b> A planted foot slides one stride in three quarters of a cycle, and some foot is always planted. Without slipping the body therefore moves <b>4/3 of the stride per cycle</b>: <span class="mono" id="travelNote"></span>.</p>
+      </div>
+      <div class="instrument">
+        <canvas id="pathCanvas" style="height:250px" aria-label="Foot path relative to where the foot stands"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="pStride">Stride</label><input id="pStride" type="range" min="-60" max="60" step="5" value="40"><output id="opStride">40 mm</output></div>
+          <div class="ctl"><label for="pHeight">Step height</label><input id="pHeight" type="range" min="5" max="40" step="1" value="20"><output id="opHeight">20 mm</output></div>
+        </div>
+        <div class="cap">Front-left foot relative to where it stands (up is stretched for clarity). Squares are the 12 control points. These sliders send <code>w</code> and <code>g</code> to the robot at the top.</div>
+      </div>
+    </div>
+
+    <div class="bench" id="s4">
+      <div class="prose">
+        <span class="step-tag"><b>4</b> Turning</span>
+        <p>Turning the body by θ carries each foot's spot along an arc around the body's centre. The straight line between the arc's ends, the chord, has length 2r·sin(θ/2) and points at right angles to the line from the centre. The firmware adds that chord to each foot's stride.</p>
+        <div class="math">chord = 2 · sin(θ/2)
+foot stride forward = stride.forward − chord × foot.left
+foot stride left    = stride.left    + chord × foot.forward</div>
+        <p>For positive θ the left feet get a backward stride and the right feet a forward one: the body's left side walks backwards, its right side forwards, so it turns left.</p>
+      </div>
+      <div class="instrument">
+        <canvas id="turnCanvas" style="height:330px" aria-label="Top view of each foot's stride while turning"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="tTurn">Turn θ</label><input id="tTurn" type="range" min="-15" max="15" step="1" value="12"><output id="otTurn">12°</output></div>
+          <div class="ctl"><label for="tFwd">Stride fwd</label><input id="tFwd" type="range" min="-60" max="60" step="5" value="0"><output id="otFwd">0 mm</output></div>
+        </div>
+        <div class="cap">Top view, front up. Arrows: each foot's stride, the way the body moves over that foot (drawn 2× long). Dashed arcs: the circle each foot's spot turns along.</div>
+        <div class="tbl-wrap"><table id="turnTable"></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= BODY POSE ================= -->
+<section class="part" id="pose">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">Step 5 · <code>body_kinematics.h</code></div>
+      <h2>Moving the body, feet planted</h2>
+      <p>For <code>b</code>, <code>s</code> and <code>t</code> the feet stay where they are on the ground and the body moves above them. Each foot's ground position is turned into the leg's own frame: forward, outward (away from the body), up.</p>
+    </div>
+    <div class="bench">
+      <div class="prose">
+        <div class="math">d      = foot − (pose.forward, pose.left, height)
+d_body = undo yaw, then pitch, then roll (d)
+leg    = d_body − origin
+origin = (±L/2, ±(W/2 + COXA), 0)
+         <span class="c">L 205.9, W 78, COXA 60.9 mm</span>
+outward = +left for left legs, −left for right legs</div>
+        <p>Undoing a turn is a rotation matrix. For yaw, about the vertical axis:</p>
+        <div class="math">forward' =  cos(yaw)·forward + sin(yaw)·left
+left'    = −sin(yaw)·forward + cos(yaw)·left</div>
+        <p>The firmware refuses a pose past its limits (height 96–190 mm, shift ±50 mm, tilt ±20°), and checks every 20 ms step of the move on the way there: a leg can run out of reach mid-move even when the end pose is fine.</p>
+      </div>
+      <div class="instrument">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">
+          <canvas id="poseTop" style="height:250px" aria-label="Top view of the body pose"></canvas>
+          <canvas id="poseSide" style="height:250px" aria-label="Side view of the body pose"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctl"><label for="qH">Height</label><input id="qH" type="range" min="90" max="195" step="1" value="146"><output id="oqH"></output></div>
+          <div class="ctl"><label for="qF">Shift fwd</label><input id="qF" type="range" min="-55" max="55" step="1" value="0"><output id="oqF"></output></div>
+          <div class="ctl"><label for="qL">Shift left</label><input id="qL" type="range" min="-55" max="55" step="1" value="0"><output id="oqL"></output></div>
+          <div class="ctl"><label for="qR">Roll</label><input id="qR" type="range" min="-25" max="25" step="1" value="0"><output id="oqR"></output></div>
+          <div class="ctl"><label for="qP">Pitch</label><input id="qP" type="range" min="-25" max="25" step="1" value="0"><output id="oqP"></output></div>
+          <div class="ctl"><label for="qY">Yaw</label><input id="qY" type="range" min="-25" max="25" step="1" value="0"><output id="oqY"></output></div>
+        </div>
+        <div class="tbl-wrap"><table id="poseTable"></table></div>
+        <div class="cap" id="poseVerdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LEG IK ================= -->
+<section class="part" id="ik">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">Step 6 · <code>leg_kinematics.h</code></div>
+      <h2>Inverse kinematics: where the foot goes, what the joints do</h2>
+      <p>Given a foot position in the leg frame, three angles come out: the hip from the front view, then the femur and knee from a triangle in the side view. Drag the foot.</p>
+    </div>
+    <div class="bench">
+      <div class="prose">
+        <p><b>Hip, from the front.</b> The leg swings in a plane 60.9 mm out from the hip axis (COXA). Pythagoras gives the distance along that plane; the hip angle is the direction to the foot minus where that direction is with the hip at 0.</p>
+        <p><b>Knee, law of cosines.</b> The femur (111 mm), tibia (118 mm) and the straight line from the femur axis to the foot form a triangle. Knowing all three sides gives the knee's bend.</p>
+        <p><b>Femur.</b> Point the femur at the foot, then turn it back by the angle the bent knee puts between the femur and that line.</p>
+        <div class="math" id="ikMath"></div>
+      </div>
+      <div class="instrument">
+        <div class="ik-grid">
+          <canvas id="ikSide" style="height:330px" aria-label="Side view of one leg: drag the foot"></canvas>
+          <canvas id="ikFront" aria-label="Front view of the leg: the hip angle"></canvas>
+        </div>
+        <div class="controls">
+          <div class="ctl"><label for="kOut">Outward</label><input id="kOut" type="range" min="-40" max="60" step="1" value="0"><output id="okOut"></output></div>
+          <div class="ctl"><label for="kLeg">Leg</label><select id="kLeg"><option value="0">FL front left</option><option value="1">FR front right</option><option value="2">RL rear left</option><option value="3">RR rear right</option></select><span></span></div>
+        </div>
+        <div class="cap" id="ikVerdict"></div>
+        <div class="btns"><button type="button" id="ikStand">Standing foot</button><button type="button" id="ikRest">Rest foot</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PULSE ================= -->
+<section class="part" id="pulse">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">Step 7 · <code>servo_cal.h</code>, <code>robot_config.h</code></div>
+      <h2>Angle to pulse</h2>
+      <p>The PCA9685 sends each servo a pulse 50 times a second. It counts 4096 ticks per 20 ms frame, so one tick is 4.88 µs. Calibration found, for every servo, the pulse that puts it in the reference pose and which way it turns.</p>
+    </div>
+    <div class="bench">
+      <div class="prose">
+        <div class="math" id="pulseMath"></div>
+        <p><b>Reference pose:</b> hip 0° (leg straight down), femur 0° (upper leg vertical), knee 90° (right angle). Each is easy to check with a set square, so the centres in <code>DEFAULT_CAL</code> are measured there.</p>
+        <p><b>Safe range:</b> 70–600 ticks (0.34–2.93 ms). A pose that needs a pulse outside it is refused. 70 rather than 100 because the rear-right femur (centre 287) needs about 90 ticks at the end of a full stride.</p>
+      </div>
+      <div class="instrument">
+        <div class="controls">
+          <div class="ctl"><label for="uJoint">Joint</label><select id="uJoint"></select><span></span></div>
+          <div class="ctl"><label for="uAngle">Angle</label><input id="uAngle" type="range" min="-120" max="170" step="1" value="-58"><output id="ouAngle"></output></div>
+        </div>
+        <canvas id="pulseCanvas" style="height:150px" aria-label="The pulse inside one 20 ms frame"></canvas>
+        <div class="tbl-wrap"><table id="calTable"></table></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LEVELLING ================= -->
+<section class="part" id="level">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">Step 8 · <code>imu.h</code>, <code>robot.cpp</code></div>
+      <h2>Staying level</h2>
+      <p>The GY-87's MPU6050 measures acceleration and rotation rate. The firmware turns them into the body's tilt, then slowly tilts the body back until it matches the tilt asked for with <code>t</code>.</p>
+    </div>
+    <div class="bench">
+      <div class="prose">
+        <h3>Tilt from gravity</h3>
+        <p>Standing still, the only acceleration the chip feels is gravity. The board sits upside down with its X arrow to the left, so the code flips the chip's Y and Z, then turns X and Y by 90° into the robot's forward and left.</p>
+        <div class="math">pitch = atan2(forward, √(left² + up²))   <span class="c">nose up +</span>
+roll  = atan2(left, up)                  <span class="c">right side down +</span></div>
+        <h3>Complementary filter</h3>
+        <p>Walking, the body rocks and the accelerometer reads those accelerations as tilt. The gyro isn't fooled by them but drifts. So every 20 ms the estimate turns by what the gyro measured, then moves a small fraction of the way to the accelerometer's tilt.</p>
+        <div class="math">tilt += gyro_rate × dt
+tilt += dt / (T + dt) × (accel_tilt − tilt)   <span class="c">T = 2 s</span></div>
+      </div>
+      <div class="instrument">
+        <canvas id="filterCanvas" style="height:230px" aria-label="Complementary filter on simulated walking data"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="fT">Time const T</label><input id="fT" type="range" min="0" max="5" step="0.1" value="2"><output id="ofT"></output></div>
+          <div class="ctl"><label for="fRock">Rocking</label><input id="fRock" type="range" min="0" max="12" step="0.5" value="7"><output id="ofRock"></output></div>
+          <div class="ctl"><label for="fBias">Gyro bias</label><input id="fBias" type="range" min="0" max="2" step="0.1" value="0.6"><output id="ofBias"></output></div>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background:var(--far)"></i>accelerometer alone</span>
+          <span><i class="swatch" style="background:var(--accent)"></i>filtered</span>
+          <span><i class="swatch" style="background:var(--ink)"></i>true tilt</span>
+        </div>
+        <div class="cap" id="filterNote">Simulated signals, shaped like what we measured walking: the accelerometer alone swung ±8°, the filter stayed within ±2°. T = 0 trusts the accelerometer only.</div>
+      </div>
+    </div>
+
+    <div class="bench">
+      <div class="prose">
+        <h3>The levelling correction</h3>
+        <p>With <code>l</code> on, a correction is added to the body's roll and pitch. Each second it moves by a gain times the remaining difference, so the error shrinks like e<sup>−gain·t</sup>. Walking uses a five times smaller gain, so what is left of the rocking averages out.</p>
+        <div class="math">correction += gain × dt × (asked − measured)
+gain: <span class="n">1.5</span>/s standing · <span class="n">0.3</span>/s walking
+limit ±<span class="n">15</span>° · eases back at 10°/s when switched off</div>
+        <p>A correction that would put a foot out of reach is dropped. With the feet off the ground the body can't tilt, so the measured tilt never changes and the correction runs to the limit. That is why levelling should stay off when the robot is held or on a box.</p>
+      </div>
+      <div class="instrument">
+        <canvas id="levelCanvas" style="height:220px" aria-label="Levelling correction settling over time"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="lSlope">Slope, nose up +</label><input id="lSlope" type="range" min="-20" max="20" step="1" value="-4"><output id="olSlope"></output></div>
+        </div>
+        <div class="btns">
+          <button type="button" id="lStand" aria-pressed="true">Standing (1.5/s)</button>
+          <button type="button" id="lWalk" aria-pressed="false">Walking (0.3/s)</button>
+          <button type="button" id="lAir" aria-pressed="false">Feet off the ground</button>
+        </div>
+        <div class="cap" id="levelNote"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SIMULATOR ================= -->
+<section class="part" id="sim">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow"><code>simulation/</code> · MuJoCo</div>
+      <h2>How the simulator works</h2>
+      <p>The simulator runs Ophelia's own walking code on a physics model of her body, so a gait can be tried before it costs a servo. The firmware's maths is ported to Python (<code>firmware/robot_firmware.py</code>), and MuJoCo works out how the body, legs and feet actually move under gravity, servo torque and floor friction.</p>
+    </div>
+
+    <!-- one tick -->
+    <div class="bench" id="simTick">
+      <div class="prose">
+        <h3>One 20 ms tick</h3>
+        <p>The robot updates every 20 ms, so the simulator does too. <code>FirmwareSim.step()</code> runs one firmware update, hands the 12 joint angles to MuJoCo as the servos' targets, then lets the physics run for those 20 ms in ten steps of 2 ms.</p>
+        <div class="math"><span class="c"># the firmware, in Python</span>
+message = robot.update()
+<span class="c"># its 12 angles become the servos' targets</span>
+sim.set_joint_targets(joint_targets(robot.angles))
+<span class="c"># 20 ms of physics, 10 steps of 2 ms</span>
+sim.step_physics(10)</div>
+        <p>The firmware never sees the physics: it doesn't know if a foot slipped or a servo fell behind, just like on the robot without levelling. Everything it decides comes from the commands you send.</p>
+        <p>Click through the tick, or press Play.</p>
+      </div>
+      <div class="instrument">
+        <div class="tick" id="tick" role="group" aria-label="The parts of one 20 ms tick"></div>
+        <div class="cap">Firmware and hand-over take no simulated time; each physics step moves it on 2 ms.</div>
+        <div class="tick-detail" id="tickDetail" aria-live="polite"></div>
+        <div class="btns"><button type="button" id="tickPrev">◀ Back</button><button type="button" id="tickPlay">Play</button><button type="button" id="tickNext">Next ▶</button></div>
+      </div>
+    </div>
+
+    <!-- the model -->
+    <div class="bench">
+      <div class="prose">
+        <h3>What MuJoCo knows about Ophelia</h3>
+        <p><b>Sizes.</b> Every joint axis was measured in Michael Kubina's FreeCAD assembly (servo output gears, shoulder pins, the arc the foot tread lies on), and each printed part was fitted onto it to within 0.2–0.8 mm. <code>model/generate_scene.py</code> writes <code>model/scene.xml</code> so that each MuJoCo joint angle means exactly what the firmware's IK angle means. A test sets the firmware's angles on the model and checks every foot lands within 0.001 mm of where the firmware put it.</p>
+        <p><b>Bodies.</b> A free-floating body (6 degrees of freedom: 3 to move, 3 to turn) with four legs of three hinge joints each: 18 numbers describe the whole robot at any moment.</p>
+        <p><b>Masses.</b> Each printed part's mass at 20% infill (covers solid), placed where the part sits, plus estimates for what isn't printed. Total 2.13 kg.</p>
+        <p><b>Shapes.</b> The 37 meshes are only for looks. For collisions MuJoCo uses simple shapes it can test quickly: a box for the body, capsules for the leg parts and a 19.9 mm sphere for each foot tip. They only collide with the floor; legs could pass through each other.</p>
+      </div>
+      <div class="instrument">
+        <canvas id="modelCanvas" style="height:250px" aria-label="Side view of the collision shapes MuJoCo uses"></canvas>
+        <div class="cap">Standing, seen from the left: the shapes MuJoCo collides (filled) over the leg links the firmware computes (lines).</div>
+        <div class="massgrid">
+          <div>
+            <div class="cap" style="margin-bottom:6px">Mass per body</div>
+            <div class="mass" id="massBodies"></div>
+          </div>
+          <div>
+            <div class="cap" style="margin-bottom:6px">Where it comes from</div>
+            <div class="mass" id="massSources"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- servo model -->
+    <div class="bench">
+      <div class="prose">
+        <h3>A simulated MG996R</h3>
+        <p>Each servo is a spring pulling its joint to the target angle, with damping set so it arrives as fast as it can without overshooting (critical damping), and a torque limit at the MG996R's stall torque.</p>
+        <div class="math">torque = <span class="n">30</span> × (target − angle) − <span class="n">1.28</span> × speed
+limited to ±<span class="n">1.0</span> N·m ≈ 10.2 kg·cm
+<span class="c">full torque from 1.9° of error</span></div>
+        <p>Each joint also has a little damping (0.05 N·m·s/rad), dry friction (0.05 N·m) and <b>armature</b>: the motor and gears inside spin much faster than the horn, so they resist speeding up far more than their mass suggests. With 0.01 kg·m² of armature against about 0.0015 kg·m² of leg, it is most of what each servo has to accelerate.</p>
+        <p><b>What it leaves out:</b> the real MG996R has a top speed (about 60° in 0.14–0.17 s without load, depending on the voltage), a dead band and some backlash. The model has no top speed, but its armature makes big jumps slow: below, a 30° jump takes the simulated servo about twice as long as a real one without load. How the two compare with the leg's weight on them hasn't been measured, so treat fast gaits here with care.</p>
+      </div>
+      <div class="instrument">
+        <canvas id="torqueCanvas" style="height:190px" aria-label="Servo torque against angle error"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="sErr">Angle error</label><input id="sErr" type="range" min="-6" max="6" step="0.1" value="1"><output id="osErr"></output></div>
+        </div>
+        <div class="cap" id="torqueNote"></div>
+        <canvas id="stepCanvas" style="height:210px" aria-label="One joint moving to a new target"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="stepSize">Target jump</label><input id="stepSize" type="range" min="2" max="90" step="1" value="30"><output id="oStepSize"></output></div>
+        </div>
+        <div class="cap" id="stepNote"></div>
+      </div>
+    </div>
+
+    <!-- recorded walk -->
+    <div class="bench" id="simWalk">
+      <div class="prose">
+        <h3>A walk, recorded from the simulator</h3>
+        <p>Two step cycles of <code>w 60 0 0</code> with 20 mm steps, recorded every 20 ms after the stride had eased in. Compare 1 step per second with 2.</p>
+        <p><b>Feet and floor.</b> A foot is a sphere on a flat plane. The contact is slightly soft (it settles in about 20 ms, like a stiff damped spring), so a loaded foot sinks a fraction of a millimetre. Friction can push sideways with up to μ = 1 times the foot's load; ask for more and the foot slides.</p>
+        <ul>
+          <li><b>Standing</b>, the four feet carry 20.9 N, the robot's weight: <span class="mono" id="standLoads"></span>.</li>
+          <li><b>The plan isn't the floor.</b> The shaded bars show when the gait puts a foot down. At 1 step per second the front feet only touch the floor about a tenth of a cycle (100 ms) later, while the rear feet land a little early. That fits with the body walking nose up, by up to 4.7°.</li>
+          <li><b>At 2 steps per second</b> the front-left femur falls up to 24° behind its target with its torque pinned at the 1 N·m limit, and the body goes about half as far per cycle.</li>
+        </ul>
+      </div>
+      <div class="instrument">
+        <div class="btns">
+          <div class="seg" role="group" aria-label="Recording">
+            <button type="button" data-rec="1" aria-pressed="true">1 step/s</button>
+            <button type="button" data-rec="2" aria-pressed="false">2 steps/s</button>
+          </div>
+          <button type="button" id="recPlay">Pause</button>
+        </div>
+        <canvas id="loadCanvas" style="height:190px" aria-label="Load on each foot over two step cycles"></canvas>
+        <canvas id="servoRecCanvas" style="height:170px" aria-label="Front-left femur: target, actual angle and torque"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="recScrub">Time</label><input id="recScrub" type="range" min="0" max="99" step="1" value="0"><output id="oRecScrub"></output></div>
+        </div>
+        <div class="readout" id="recReadout" style="border:1px solid var(--rule);border-radius:8px"></div>
+        <div class="cap" id="recNote"></div>
+      </div>
+    </div>
+
+    <div class="bench">
+      <div class="prose">
+        <h3>Friction</h3>
+        <p>For every planted foot the recording also has the sideways force it needed, as a share of its load. Wherever that would be above the floor's μ, the foot would slide. Move μ down to see where a slippery floor would let go first.</p>
+        <p><b>Measured on slippery floors</b> (<code>--friction</code>, <code>w 60 0 0</code>, 20 mm steps, 1 per second). Surprisingly, Ophelia goes <i>further</i> as the floor gets more slippery. We don't know why yet, and it hasn't been checked on the robot. It shows that slipping isn't simply lost distance.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Floor μ</th><th>Moved / cycle</th><th>Of no-slip</th><th>Full torque</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">1.0 (default)</td><td class="mono">65.5 mm</td><td class="mono">82%</td><td class="mono">9.0%</td></tr>
+              <tr><td class="mono">0.7</td><td class="mono">67.9 mm</td><td class="mono">85%</td><td class="mono">9.8%</td></tr>
+              <tr><td class="mono">0.5 (wood)</td><td class="mono">72.8 mm</td><td class="mono">91%</td><td class="mono">9.3%</td></tr>
+              <tr><td class="mono">0.4 (tiles)</td><td class="mono">75.0 mm</td><td class="mono">94%</td><td class="mono">8.5%</td></tr>
+              <tr><td class="mono">0.3</td><td class="mono">75.7 mm</td><td class="mono">95%</td><td class="mono">6.5%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="instrument">
+        <canvas id="frictionCanvas" style="height:230px" aria-label="Sideways force each planted foot needs, as a share of its load"></canvas>
+        <div class="controls">
+          <div class="ctl"><label for="muIn">Floor μ</label><input id="muIn" type="range" min="0.1" max="1" step="0.05" value="0.5"><output id="oMu"></output></div>
+        </div>
+        <div class="legend" id="muLegend"></div>
+        <div class="cap" id="muNote"></div>
+      </div>
+    </div>
+
+    <!-- tuning -->
+    <div class="bench">
+      <div class="prose">
+        <h3>Tuning the gait</h3>
+        <p><code>uv run python -m firmware.gait_check --sweep</code> walks <code>w 60 0 0</code> at every step height and rate. Each run starts from a fresh standing robot, waits 3 s for the stride to ease in, then measures four step cycles:</p>
+        <ul>
+          <li><b>distance</b>, added up every 20 ms along the way the robot faces at that moment, so a curve counts as forward;</li>
+          <li><b>full torque</b>: the share of servo samples at 99% or more of the 1 N·m limit;</li>
+          <li><b>fallen</b> if the body drops below half the rest height or tilts past 45°.</li>
+        </ul>
+        <p>Without slipping the body would travel 80 mm per cycle (4/3 × 60). Up to 1.5 steps per second, 10–20 mm steps get close to that. At 2 and 2.5 per second with low steps, the feet don't clear the ground in time, so travel collapses while the servos spend 15–23% of the time at full torque. 30–40 mm steps keep going at 2 per second (137 mm/s), with servos at full torque up to a third of the time. Pick a cell and press the button to try that gait on the robot at the top.</p>
+      </div>
+      <div class="instrument">
+        <div class="seg" role="group" aria-label="Measure">
+          <button type="button" data-metric="travel" aria-pressed="true">Travel</button>
+          <button type="button" data-metric="speed" aria-pressed="false">Speed</button>
+          <button type="button" data-metric="torque" aria-pressed="false">Full torque</button>
+          <button type="button" data-metric="pitch" aria-pressed="false">Rocking</button>
+        </div>
+        <div class="heat" id="heat"></div>
+        <div class="cap" id="heatNote"></div>
+        <div class="btns"><button type="button" class="primary" id="heatTry">Try this gait above</button></div>
+      </div>
+    </div>
+
+    <div class="bench">
+      <div class="prose">
+        <h3>The standard strides</h3>
+        <p>At the starting gait (20 mm steps, 1 per second). Turning and sideways walking both creep backwards by about 8 mm per cycle.</p>
+        <h3>How we know it matches the robot</h3>
+        <ul>
+          <li>A test compiles the real C++ headers with g++ and runs 128 cases (stances, swings, strides, poses, all four legs) through both versions: feet, angles and pulses agree within 0.01.</li>
+          <li>Another puts the firmware's angles on the MuJoCo model and checks every foot lands within 0.001 mm of where the firmware meant it.</li>
+          <li>The JavaScript on this page agrees with the Python port to 10⁻¹³.</li>
+        </ul>
+      </div>
+      <div class="instrument">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Test</th><th>Asked</th><th>Moved / cycle</th><th>Of no-slip</th><th>Pitch</th><th>Full torque</th></tr></thead>
+            <tbody id="stdTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- running it -->
+    <div class="bench">
+      <div class="prose">
+        <h3>Running it</h3>
+        <p>From the <code>simulation/</code> folder, with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+        <div class="math"><span class="c"># viewer: type robot commands</span>
+uv run python -m firmware.teleop
+uv run python -m firmware.teleop --friction 0.4
+<span class="c"># measure the standard strides, a sweep, your own</span>
+uv run python -m firmware.gait_check
+uv run python -m firmware.gait_check --sweep
+uv run python -m firmware.gait_check --run "w 40 0 5"
+<span class="c"># the tests</span>
+uv run python -m pytest -q</div>
+        <p>In the viewer, the arrow keys and Page Up / Down nudge the stride like the PC controller's keys, Enter stops and Delete puts the robot back. In the terminal, besides the robot's commands: <code>push</code> kicks the body, <code>follow</code> makes the camera follow, <code>status</code>, <code>reset</code>.</p>
+      </div>
+      <div class="prose">
+        <h3>What it doesn't model</h3>
+        <ul>
+          <li>The servos' top speed, dead band and backlash, and the voltage dropping as the battery runs down.</li>
+          <li>Pulses rounded to whole ticks (0.45° per tick): the model gets the exact angles.</li>
+          <li>Levelling: <code>l</code>, <code>i</code> and <code>i0</code> aren't ported, though the model has a gyro and accelerometer.</li>
+          <li>Flexing plastic: every printed part is rigid.</li>
+          <li>Legs hitting each other or the body: only floor contacts count.</li>
+        </ul>
+        <h3>The other folders</h3>
+        <p><code>reference_gait/</code> is Leika's original gait, driven by speeds in m/s. <code>training/</code> learns corrections on top of it with reinforcement learning (PPO), varying masses and friction each run so the result might survive the real robot. Neither drives Ophelia's firmware.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CODE MAP ================= -->
+<section class="part" id="code">
+  <div class="wrap">
+    <div class="part-head">
+      <div class="eyebrow">Repository</div>
+      <h2>Where each part lives</h2>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Path</th><th>What it is</th></tr></thead>
+        <tbody>
+          <tr><td><code>hardware/</code></td><td>print files, parts list, wiring, measured dimensions</td></tr>
+          <tr><td><code>firmware/src/i2c_scan.cpp</code></td><td>step 1: find the PCA9685 and GY-87 on both I2C buses</td></tr>
+          <tr><td><code>firmware/src/servo_tool.cpp</code></td><td>step 2: move one servo by hand</td></tr>
+          <tr><td><code>firmware/src/calibrate.cpp</code></td><td>step 3: centre, direction and ticks per degree for each joint, saved in flash</td></tr>
+          <tr><td><code>firmware/src/leg_ik.cpp</code></td><td>step 4: put one foot where you ask</td></tr>
+          <tr><td><code>firmware/src/robot.cpp</code></td><td>steps 5–8: stand, WiFi, walk, level (<code>wifi.h</code>, <code>robot_page.h</code>)</td></tr>
+          <tr><td><code>firmware/src/pc_controller.cpp</code></td><td>Linux client: keyboard or DualSense over UDP</td></tr>
+          <tr><td><code>firmware/include/leg_kinematics.h</code></td><td>leg IK (step 6 above)</td></tr>
+          <tr><td><code>firmware/include/body_kinematics.h</code></td><td>body pose with the feet planted (step 5)</td></tr>
+          <tr><td><code>firmware/include/gait.h</code></td><td>the trot (steps 2–4)</td></tr>
+          <tr><td><code>firmware/include/servo_cal.h</code>, <code>robot_config.h</code></td><td>calibration table, pins, limits, leg sizes (step 7)</td></tr>
+          <tr><td><code>firmware/include/imu.h</code></td><td>GY-87: tilt from gravity, complementary filter</td></tr>
+          <tr><td><code>firmware/pc_test/</code></td><td>PC tests of the leg, body and gait maths</td></tr>
+          <tr><td><code>simulation/firmware/</code></td><td>the firmware in Python, the simulator viewer and <code>gait_check</code></td></tr>
+          <tr><td><code>simulation/reference_gait/</code></td><td>Leika's original gait, driven by speeds in m/s</td></tr>
+          <tr><td><code>simulation/training/</code></td><td>a learned walking policy (PPO) on top of Leika's gait</td></tr>
+          <tr><td><code>simulation/sim/</code>, <code>model/</code></td><td>MuJoCo runtime; the robot model and the tools that build it</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Frame: SpotMicroESP32 by Michael Kubina (GPL-3.0), reinforced shoulders by robjk (CC BY), after KDY0523's original SpotMicro (CC BY). Gait curves and the simulator's origins: SpotMicroESP32-Leika by Rune Harlyk (MIT).</p>
+    <p>Numbers on this page come from <code>firmware/include/robot_config.h</code> (<code>DEFAULT_CAL</code>, leg sizes, limits) and the simulator runs of 2026-12-10.</p>
+  </div>
+</footer>
+
+<script>
+// Ophelia's firmware math, ported from firmware/include/*.h and src/robot.cpp
+// (the same code the simulator's firmware/robot_firmware.py ports). Millimetres
+// and degrees; ground frame forward, left, up; leg frame forward, outward, up.
+const OPH = (() => {
+  const COXA = 60.9, COXA_OFFSET = 10.0, FEMUR = 111.0, TIBIA = 118.0;
+  const FOOT_RADIUS = 19.9, BODY_L = 205.9, BODY_W = 78.0;
+  const DEG = 180 / Math.PI;
+  const LEGS = [
+    { name: "FL", front: 1, side: 1 },
+    { name: "FR", front: 1, side: -1 },
+    { name: "RL", front: -1, side: 1 },
+    { name: "RR", front: -1, side: -1 },
+  ];
+  const STANCE_FRACTION = 0.75;
+  const LEG_PHASE_OFFSET = [0.5, 0.0, 0.0, 0.5];
+  const SWING_ALONG = [-1, -1.4, -1.5, -1.5, -1.5, 0, 0, 0, 1.5, 1.5, 1.4, 1];
+  const SWING_UP = [0, 0, 0.9, 0.9, 0.9, 0.9, 0.9, 1.1, 1.1, 1.1, 0, 0];
+  const REF_ANGLE = [0, 0, 90];
+  // DEFAULT_CAL: channel, centre, direction, ticks per degree (FL, FR, RL, RR x hip, femur, knee)
+  const CAL = [
+    [3, 472, -1, 2.2], [4, 322, -1, 2.2], [5, 205, -1, 2.2],
+    [0, 306, 1, 2.2], [1, 300, 1, 2.2], [2, 390, 1, 2.2],
+    [9, 345, 1, 2.2], [10, 328, -1, 2.2], [11, 225, -1, 2.2],
+    [6, 332, -1, 2.2], [7, 287, 1, 2.2], [8, 390, 1, 2.2],
+  ];
+  const JOINTS = ["hip", "femur", "knee"];
+  const LIMITS = {
+    PWM_MIN: 70, PWM_MAX: 600, MAX_HEIGHT: 190, MAX_SHIFT: 50, MAX_TILT: 20,
+    MAX_STRIDE: 60, MAX_SIDE_STRIDE: 30, MAX_TURN: 15,
+    STEP_HEIGHT: [5, 40], STEP_RATE: [0.5, 2.5],
+    STRIDE_CHANGE_MM_S: 40, TURN_CHANGE_DEG_S: 10, SHIFT_SPEED_MM_S: 40, TURN_SPEED_DEG_S: 20,
+    STEP_DEPTH: 2, UPDATE_S: 0.02,
+  };
+  const STAND_ANGLE = [0, -58, 107], REST_ANGLE = [0, -76, 136];
+
+  // ---- leg_kinematics.h ----
+  function legInverse(foot) {
+    const side = foot.outward + COXA;
+    const hipToFootSq = side * side + foot.up * foot.up;
+    if (hipToFootSq <= COXA * COXA) return null;
+    const legLength = Math.sqrt(hipToFootSq - COXA * COXA);
+    const hip = Math.atan2(side, -foot.up) - Math.atan2(COXA, legLength);
+    const down = legLength - COXA_OFFSET;
+    const reach = Math.hypot(foot.forward, down);
+    if (reach > FEMUR + TIBIA || reach < Math.abs(FEMUR - TIBIA)) return null;
+    const cosKnee = (reach * reach - FEMUR * FEMUR - TIBIA * TIBIA) / (2 * FEMUR * TIBIA);
+    const knee = Math.acos(Math.min(1, Math.max(-1, cosKnee)));
+    const kneeOffset = Math.atan2(TIBIA * Math.sin(knee), FEMUR + TIBIA * Math.cos(knee));
+    const femur = Math.atan2(foot.forward, down) - kneeOffset;
+    return { hip: hip * DEG, femur: femur * DEG, knee: knee * DEG,
+             legLength, down, reach, cosKnee, kneeOffset: kneeOffset * DEG,
+             footAngle: Math.atan2(foot.forward, down) * DEG };
+  }
+
+  // The points of a leg in its leg frame: hip axis, femur axis, knee, foot.
+  function legPoints(a) {
+    const h = a.hip / DEG, f = a.femur / DEG, k = a.knee / DEG;
+    const plane = [
+      [0, 0], [0, COXA_OFFSET],
+      [FEMUR * Math.sin(f), COXA_OFFSET + FEMUR * Math.cos(f)],
+      [FEMUR * Math.sin(f) + TIBIA * Math.sin(f + k), COXA_OFFSET + FEMUR * Math.cos(f) + TIBIA * Math.cos(f + k)],
+    ];
+    // plane point (forward, down) at COXA out -> leg frame; the hip axis itself is COXA inward
+    const pts = plane.map(([fwd, down], i) => {
+      const side = (i === 0 ? 0 : COXA * Math.cos(h)) + down * Math.sin(h);
+      const up = (i === 0 ? 0 : COXA * Math.sin(h)) - down * Math.cos(h);
+      return { forward: fwd, outward: side - COXA, up };
+    });
+    return pts;
+  }
+
+  function legForward(a) { return legPoints(a)[3]; }
+
+  // ---- body_kinematics.h ----
+  const legOrigin = (leg) => ({ forward: LEGS[leg].front * BODY_L / 2, left: LEGS[leg].side * (BODY_W / 2 + COXA), up: 0 });
+  const groundFoot = (leg, footForward) => { const o = legOrigin(leg); return { forward: o.forward + footForward, left: o.left, up: 0 }; };
+
+  function groundToBody(v, pose) {
+    const y = pose.yaw / DEG, p = -pose.pitch / DEG, r = pose.roll / DEG;
+    const f1 = Math.cos(y) * v.forward + Math.sin(y) * v.left, l1 = -Math.sin(y) * v.forward + Math.cos(y) * v.left, u1 = v.up;
+    const f2 = Math.cos(p) * f1 - Math.sin(p) * u1, u2 = Math.sin(p) * f1 + Math.cos(p) * u1;
+    const l3 = Math.cos(r) * l1 + Math.sin(r) * u2, u3 = -Math.sin(r) * l1 + Math.cos(r) * u2;
+    return { forward: f2, left: l3, up: u3 };
+  }
+  // The reverse: a body-frame point in the ground frame.
+  function bodyToGround(v, pose) {
+    const y = pose.yaw / DEG, p = -pose.pitch / DEG, r = pose.roll / DEG;
+    const l2 = Math.cos(r) * v.left - Math.sin(r) * v.up, u2 = Math.sin(r) * v.left + Math.cos(r) * v.up;
+    const f1 = Math.cos(p) * v.forward + Math.sin(p) * u2, u1 = -Math.sin(p) * v.forward + Math.cos(p) * u2;
+    const f = Math.cos(y) * f1 - Math.sin(y) * l2, l = Math.sin(y) * f1 + Math.cos(y) * l2;
+    return { forward: f + pose.forward, left: l + pose.left, up: u1 + pose.height };
+  }
+  function footInLegFrame(leg, pose, foot) {
+    const d = { forward: foot.forward - pose.forward, left: foot.left - pose.left, up: foot.up - pose.height };
+    const b = groundToBody(d, pose), o = legOrigin(leg);
+    return { forward: b.forward - o.forward, outward: LEGS[leg].side * (b.left - o.left), up: b.up - o.up };
+  }
+  function legFrameToBody(leg, p) {
+    const o = legOrigin(leg);
+    return { forward: o.forward + p.forward, left: o.left + LEGS[leg].side * p.outward, up: p.up };
+  }
+
+  // ---- gait.h ----
+  function swingCurve(points, t) {
+    const n = points.length - 1;
+    let sum = 0, binom = 1;
+    for (let i = 0; i <= n; i++) {
+      sum += binom * Math.pow(t, i) * Math.pow(1 - t, n - i) * points[i];
+      binom = binom * (n - i) / (i + 1);
+    }
+    return sum;
+  }
+  const legPhase = (leg, phase) => (phase + LEG_PHASE_OFFSET[leg]) % 1;
+  const inStance = (leg, phase) => legPhase(leg, phase) <= STANCE_FRACTION;
+  const allFeetDown = (phase) => [0, 1, 2, 3].every((l) => inStance(l, phase));
+  function footStride(leg, stride, footForward) {
+    const foot = groundFoot(leg, footForward);
+    const chord = 2 * Math.sin(stride.turn / DEG / 2);
+    return { forward: stride.forward - chord * foot.left, left: stride.left + chord * foot.forward };
+  }
+  function footOffset(leg, phase, stride, footForward, stepHeight, stepDepth) {
+    const s = footStride(leg, stride, footForward);
+    const c = legPhase(leg, phase);
+    let along, up;
+    if (c <= STANCE_FRACTION) {
+      const t = c / STANCE_FRACTION;
+      along = 0.5 - t;
+      up = (s.forward !== 0 || s.left !== 0) ? -stepDepth * Math.sin(Math.PI * t) : 0;
+    } else {
+      const t = (c - STANCE_FRACTION) / (1 - STANCE_FRACTION);
+      along = 0.5 * swingCurve(SWING_ALONG, t);
+      up = stepHeight * swingCurve(SWING_UP, t);
+    }
+    return { forward: along * s.forward, left: along * s.left, up };
+  }
+
+  // ---- servo_cal.h ----
+  const angleToTicks = (joint, deg) => CAL[joint][1] + CAL[joint][2] * CAL[joint][3] * (deg - REF_ANGLE[joint % 3]);
+  const ticksToMicros = (t) => t * 20000 / 4096;
+
+  const standFoot = legForward({ hip: STAND_ANGLE[0], femur: STAND_ANGLE[1], knee: STAND_ANGLE[2] });
+  const restFoot = legForward({ hip: REST_ANGLE[0], femur: REST_ANGLE[1], knee: REST_ANGLE[2] });
+  const FOOT_FORWARD = standFoot.forward, STAND_HEIGHT = -standFoot.up, REST_HEIGHT = -restFoot.up;
+
+  // All four legs for a pose and gait moment: angles, pulses and the first problem.
+  function feet(pose, walking, phase, stride, stepHeight) {
+    const legs = [];
+    for (let leg = 0; leg < 4; leg++) {
+      let foot = groundFoot(leg, FOOT_FORWARD);
+      if (walking) {
+        const o = footOffset(leg, phase, stride, FOOT_FORWARD, stepHeight, LIMITS.STEP_DEPTH);
+        foot = { forward: foot.forward + o.forward, left: foot.left + o.left, up: foot.up + o.up };
+      }
+      const inLeg = footInLegFrame(leg, pose, foot);
+      const a = legInverse(inLeg);
+      if (!a) return { legs, problem: { leg, why: "can't reach its foot" } };
+      const pulses = [a.hip, a.femur, a.knee].map((deg, i) => Math.round(angleToTicks(leg * 3 + i, deg)));
+      if (pulses.some((p) => p < LIMITS.PWM_MIN || p > LIMITS.PWM_MAX))
+        return { legs, problem: { leg, why: "would go past a servo's safe range" } };
+      legs.push({ foot, inLeg, angles: a, pulses });
+    }
+    return { legs, problem: null };
+  }
+
+  // ---- robot.cpp: commands and the 20 ms update ----
+  const still = (s) => s.forward === 0 && s.left === 0 && s.turn === 0;
+  const stepTowards = (v, t, m) => v + Math.max(-m, Math.min(m, t - v));
+  const along = (a, b, t) => { const o = {}; for (const k in a) o[k] = a[k] + (b[k] - a[k]) * t; return o; };
+  function moveTime(a, b) {
+    const shift = Math.hypot(b.forward - a.forward, b.left - a.left, b.height - a.height);
+    const turn = Math.max(Math.abs(b.roll - a.roll), Math.abs(b.pitch - a.pitch), Math.abs(b.yaw - a.yaw));
+    return Math.max(shift / LIMITS.SHIFT_SPEED_MM_S, turn / LIMITS.TURN_SPEED_DEG_S);
+  }
+  const standPose = () => ({ forward: 0, left: 0, height: STAND_HEIGHT, roll: 0, pitch: 0, yaw: 0 });
+
+  class Firmware {
+    constructor() {
+      this.pose = standPose(); this.moveStart = standPose(); this.moveTarget = standPose();
+      this.moveSeconds = 0; this.moveElapsed = 0;
+      this.strideTarget = { forward: 0, left: 0, turn: 0 }; this.stride = { forward: 0, left: 0, turn: 0 };
+      this.phase = 0; this.stepping = false; this.stepHeight = 20; this.stepRate = 1;
+      this.state = feet(this.pose, false, 0, this.stride, this.stepHeight);
+    }
+    pathOk(from, to, out) {
+      const steps = Math.max(1, Math.ceil(moveTime(from, to) / LIMITS.UPDATE_S));
+      for (let i = 1; i <= steps; i++) {
+        const r = feet(along(from, to, i / steps), false, 0, this.stride, this.stepHeight);
+        if (r.problem) { out.push(`not moving: on the way there, ${LEGS[r.problem.leg].name.toLowerCase()} ${r.problem.why}`); return false; }
+      }
+      return true;
+    }
+    strideOk(pose, stride, out) {
+      for (let i = 0; i < 100; i++) {
+        const r = feet(pose, true, i / 100, stride, this.stepHeight);
+        if (r.problem) { out.push(`not walking: during the step, ${LEGS[r.problem.leg].name.toLowerCase()} ${r.problem.why}`); return false; }
+      }
+      return true;
+    }
+    moveBody(target, out) {
+      const L = LIMITS;
+      if (target.height < REST_HEIGHT - 0.5 || target.height > L.MAX_HEIGHT) { out.push(`not moving: height must be ${REST_HEIGHT.toFixed(0)}..${L.MAX_HEIGHT} mm`); return; }
+      if (Math.abs(target.forward) > L.MAX_SHIFT || Math.abs(target.left) > L.MAX_SHIFT) { out.push(`not moving: shift must be within +-${L.MAX_SHIFT} mm`); return; }
+      if (Math.max(Math.abs(target.roll), Math.abs(target.pitch), Math.abs(target.yaw)) > L.MAX_TILT) { out.push(`not moving: tilt must be within +-${L.MAX_TILT} deg`); return; }
+      if (!this.pathOk(this.pose, target, out)) return;
+      this.moveStart = { ...this.pose }; this.moveTarget = target;
+      this.moveSeconds = moveTime(this.pose, target); this.moveElapsed = 0;
+      out.push("ok");
+    }
+    walk(target, out) {
+      const L = LIMITS;
+      if (Math.abs(target.forward) > L.MAX_STRIDE || Math.abs(target.left) > L.MAX_SIDE_STRIDE || Math.abs(target.turn) > L.MAX_TURN) {
+        out.push(`not walking: stride must be within +-${L.MAX_STRIDE} mm forward, +-${L.MAX_SIDE_STRIDE} mm sideways, +-${L.MAX_TURN} deg turn`); return false;
+      }
+      if (!this.strideOk(this.moveTarget, target, out)) return false;
+      this.strideTarget = target; out.push("ok"); return true;
+    }
+    command(line) {
+      const out = []; line = line.trim();
+      if (!line) return out;
+      const c = line[0], args = line.slice(1).trim().split(/\s+/).filter(Boolean).map(Number);
+      const need = (n, usage) => { if (args.length < n || args.slice(0, n).some(isNaN)) { out.push("usage: " + usage); return false; } return true; };
+      const t = { ...this.moveTarget };
+      if (line === "h") { this.strideTarget = { forward: 0, left: 0, turn: 0 }; this.moveBody(standPose(), out); }
+      else if (line === "z") { this.strideTarget = { forward: 0, left: 0, turn: 0 }; this.moveBody({ ...standPose(), height: REST_HEIGHT }, out); }
+      else if (c === "b") { if (need(1, "b <height mm>")) { t.height = args[0]; this.moveBody(t, out); } }
+      else if (c === "s") { if (need(2, "s <forward> <left> (mm)")) { t.forward = args[0]; t.left = args[1]; this.moveBody(t, out); } }
+      else if (c === "t") { if (need(3, "t <roll> <pitch> <yaw> (deg)")) { t.roll = args[0]; t.pitch = args[1]; t.yaw = args[2]; this.moveBody(t, out); } }
+      else if (line === "c") { this.moveBody({ ...standPose(), height: t.height }, out); }
+      else if (c === "w") {
+        if (!args.length) this.walk({ forward: 0, left: 0, turn: 0 }, out);
+        else if (need(3, "w <forward> <left> <turn>, or w to stop")) this.walk({ forward: args[0], left: args[1], turn: args[2] }, out);
+      } else if (c === "g") {
+        if (need(2, "g <step height mm> <steps per s>")) {
+          const [h, r] = args, L = LIMITS;
+          if (h < L.STEP_HEIGHT[0] || h > L.STEP_HEIGHT[1] || r < L.STEP_RATE[0] || r > L.STEP_RATE[1])
+            out.push(`not changed: step height must be ${L.STEP_HEIGHT[0]}..${L.STEP_HEIGHT[1]} mm, ${L.STEP_RATE[0].toFixed(1)}..${L.STEP_RATE[1].toFixed(1)} steps per s`);
+          else { this.stepHeight = h; this.stepRate = r; out.push("ok"); }
+        }
+      } else out.push("unknown command (h z b s t c w g)");
+      return out;
+    }
+    // One 20 ms update. Returns a message if the robot printed one.
+    update() {
+      const dt = LIMITS.UPDATE_S;
+      if (this.moveElapsed < this.moveSeconds) {
+        this.moveElapsed = Math.min(this.moveSeconds, this.moveElapsed + dt);
+        this.pose = along(this.moveStart, this.moveTarget, this.moveElapsed / this.moveSeconds);
+      }
+      const m = LIMITS.STRIDE_CHANGE_MM_S * dt;
+      this.stride = {
+        forward: stepTowards(this.stride.forward, this.strideTarget.forward, m),
+        left: stepTowards(this.stride.left, this.strideTarget.left, m),
+        turn: stepTowards(this.stride.turn, this.strideTarget.turn, LIMITS.TURN_CHANGE_DEG_S * dt),
+      };
+      const wants = !still(this.stride) || !still(this.strideTarget);
+      if (this.stepping || wants) {
+        this.stepping = true;
+        this.phase = (this.phase + this.stepRate * dt) % 1;
+        if (!wants && allFeetDown(this.phase)) this.stepping = false;
+      }
+      const r = feet(this.pose, this.stepping, this.phase, this.stride, this.stepHeight);
+      if (r.problem) {
+        const msg = still(this.strideTarget) ? null : `slowing to a stop: ${LEGS[r.problem.leg].name.toLowerCase()} ${r.problem.why}`;
+        this.strideTarget = { forward: 0, left: 0, turn: 0 };
+        return msg;
+      }
+      this.state = r;
+      return null;
+    }
+  }
+
+  return { COXA, COXA_OFFSET, FEMUR, TIBIA, FOOT_RADIUS, BODY_L, BODY_W, DEG, LEGS, JOINTS, CAL, REF_ANGLE, LIMITS,
+           STANCE_FRACTION, LEG_PHASE_OFFSET, SWING_ALONG, SWING_UP, STAND_ANGLE, REST_ANGLE,
+           FOOT_FORWARD, STAND_HEIGHT, REST_HEIGHT, legInverse, legPoints, legForward, legOrigin, groundFoot,
+           groundToBody, bodyToGround, footInLegFrame, legFrameToBody, swingCurve, legPhase, inStance,
+           footStride, footOffset, angleToTicks, ticksToMicros, feet, standPose, Firmware };
+})();
+if (typeof module !== "undefined") module.exports = OPH;
+
+</script>
+<script>
+(() => {
+"use strict";
+const O = OPH, L = O.LIMITS, DEG = O.DEG;
+const $ = (s) => document.querySelector(s);
+const fx = (v, d = 1) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d).replace("-", "−");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- theme colours for canvases ----------
+const C = {};
+function readColors() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ["paper", "panel", "ink", "muted", "rule", "grid", "accent", "accent-soft", "swing", "swing-soft", "bad", "good", "far"])
+    C[k] = cs.getPropertyValue("--" + k).trim();
+}
+readColors();
+const redrawers = [];
+function redrawAll() { readColors(); redrawers.forEach((f) => f()); }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
+
+function surface(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, r.width, r.height);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  return { ctx, w: r.width, h: r.height };
+}
+function watch(cv, draw) { redrawers.push(draw); new ResizeObserver(() => draw()).observe(cv); }
+function line(ctx, pts, color, width, dash) {
+  ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+}
+function dot(ctx, x, y, r, fill, stroke) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+function label(ctx, text, x, y, color, align = "left", size = 11, font = "mono") {
+  ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle";
+  ctx.font = `${size}px ${font === "mono" ? '"IBM Plex Mono", ui-monospace, monospace' : '"IBM Plex Sans", system-ui, sans-serif'}`;
+  ctx.fillText(text, x, y);
+}
+function arrow(ctx, x1, y1, x2, y2, color, width = 2) {
+  line(ctx, [[x1, y1], [x2, y2]], color, width);
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 7;
+  if (Math.hypot(x2 - x1, y2 - y1) < 3) return;
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - s * Math.cos(a - 0.45), y2 - s * Math.sin(a - 0.45));
+  ctx.lineTo(x2 - s * Math.cos(a + 0.45), y2 - s * Math.sin(a + 0.45));
+  ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+// ---------- the robot ----------
+const fw = new O.Firmware();
+const legColor = (leg) => (O.LEGS[leg].side > 0 ? C.ink : C.far);
+
+const logEl = $("#log");
+function log(text, cls) {
+  const d = document.createElement("div"); d.textContent = text; if (cls) d.className = cls;
+  logEl.appendChild(d); while (logEl.childNodes.length > 60) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function send(cmd, quiet) {
+  const replies = fw.command(cmd);
+  const refused = replies.some((r) => r !== "ok");
+  if (!quiet || refused) {
+    log("> " + cmd, "cmd");
+    replies.forEach((r) => log(r === "ok" ? "  ok" : "  " + r, r === "ok" ? "ok" : "bad"));
+  }
+  syncControls();
+  return !refused;
+}
+
+// controls
+const ctl = (id, out, fmt) => ({ el: $(id), out: $(out), fmt });
+const heroCtl = {
+  stride: ctl("#cStride", "#oStride", (v) => `${v} mm`), turn: ctl("#cTurn", "#oTurn", (v) => `${v}°`),
+  height: ctl("#cHeight", "#oHeight", (v) => `${v} mm`), rate: ctl("#cRate", "#oRate", (v) => (+v).toFixed(1)),
+  body: ctl("#cBody", "#oBody", (v) => `${v} mm`), pitch: ctl("#cPitch", "#oPitch", (v) => `${v}°`),
+};
+const pathCtl = { stride: ctl("#pStride", "#opStride", (v) => `${v} mm`), height: ctl("#pHeight", "#opHeight", (v) => `${v} mm`) };
+function setCtl(c, v) { c.el.value = v; c.out.textContent = c.fmt(c.el.value); }
+function syncControls() {
+  const s = fw.strideTarget, p = fw.moveTarget;
+  setCtl(heroCtl.stride, s.forward); setCtl(heroCtl.turn, s.turn);
+  setCtl(heroCtl.height, fw.stepHeight); setCtl(heroCtl.rate, fw.stepRate);
+  setCtl(heroCtl.body, Math.round(p.height)); setCtl(heroCtl.pitch, p.pitch);
+  setCtl(pathCtl.stride, s.forward); setCtl(pathCtl.height, fw.stepHeight);
+}
+const walkCmd = (fwd, turn) => `w ${fwd} ${fw.strideTarget.left} ${turn}`;
+function bindSlider(c, makeCmd) {
+  c.el.addEventListener("input", () => { c.out.textContent = c.fmt(c.el.value); send(makeCmd(), true); });
+  c.el.addEventListener("change", () => log("> " + makeCmd(), "cmd"));
+}
+bindSlider(heroCtl.stride, () => walkCmd(heroCtl.stride.el.value, fw.strideTarget.turn));
+bindSlider(heroCtl.turn, () => walkCmd(fw.strideTarget.forward, heroCtl.turn.el.value));
+bindSlider(heroCtl.height, () => `g ${heroCtl.height.el.value} ${fw.stepRate}`);
+bindSlider(heroCtl.rate, () => `g ${fw.stepHeight} ${(+heroCtl.rate.el.value).toFixed(1)}`);
+bindSlider(heroCtl.body, () => `b ${heroCtl.body.el.value}`);
+bindSlider(heroCtl.pitch, () => `t ${fw.moveTarget.roll} ${heroCtl.pitch.el.value} ${fw.moveTarget.yaw}`);
+bindSlider(pathCtl.stride, () => walkCmd(pathCtl.stride.el.value, fw.strideTarget.turn));
+bindSlider(pathCtl.height, () => `g ${pathCtl.height.el.value} ${fw.stepRate}`);
+document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => send(b.dataset.cmd)));
+$("#cmdForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#cmdIn").value; if (v.trim()) send(v); $("#cmdIn").value = ""; });
+
+let playing = !reduceMotion;
+const playBtn = $("#playBtn");
+function setPlaying(p) { playing = p; playBtn.textContent = p ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", String(!p)); }
+playBtn.addEventListener("click", () => setPlaying(!playing));
+setPlaying(playing);
+
+// servo grid
+const grid = $("#servoGrid");
+grid.innerHTML = `<span></span>${O.JOINTS.map((j) => `<span class="hd">${j}</span>`).join("")}` +
+  O.LEGS.map((lg, i) => `<span class="leg">${lg.name}</span>` + O.JOINTS.map((j, k) =>
+    `<div class="cell" id="sv${i * 3 + k}"><div class="v"><span class="ch">ch ${O.CAL[i * 3 + k][0]}</span><span class="a"></span></div><div class="v"><span class="p"></span><span class="u"></span></div><div class="bar"><i></i></div></div>`).join("")).join("");
+const cells = Array.from({ length: 12 }, (_, j) => { const c = $("#sv" + j); return { c, a: c.querySelector(".a"), p: c.querySelector(".p"), u: c.querySelector(".u"), i: c.querySelector("i") }; });
+function updateServos() {
+  fw.state.legs.forEach((lg, i) => [lg.angles.hip, lg.angles.femur, lg.angles.knee].forEach((ang, k) => {
+    const j = i * 3 + k, p = lg.pulses[k], cell = cells[j];
+    cell.a.textContent = fx(ang) + "°"; cell.p.textContent = p; cell.u.textContent = Math.round(O.ticksToMicros(p)) + " µs";
+    cell.i.style.left = `calc(${((p - L.PWM_MIN) / (L.PWM_MAX - L.PWM_MIN)) * 100}% - 1px)`;
+    cell.c.classList.toggle("warn", p < L.PWM_MIN + 25 || p > L.PWM_MAX - 25);
+  }));
+}
+
+// ---------- hero drawing ----------
+const heroCv = $("#heroCanvas");
+let travel = 0;                       // how far the body has gone over the ground (mm), no slip
+const trails = [[], [], [], []];      // recent foot positions over the ground
+const strideHistory = [];             // for the stride chart
+// A point of leg `leg` (leg frame) in the ground frame of the firmware.
+const legToGround = (leg, p, pose) => O.bodyToGround(O.legFrameToBody(leg, p), pose);
+function drawHero() {
+  const { ctx, w, h } = surface(heroCv);
+  const s = Math.min((h - 40) / 250, w / 470);
+  const groundY = h - 30, X = (f) => w / 2 + f * s, Y = (u) => groundY - (u + O.FOOT_RADIUS) * s;
+  // ground and ticks moving past as the body travels
+  line(ctx, [[0, groundY], [w, groundY]], C.rule, 1.5);
+  const first = Math.floor((-w / 2 / s + travel) / 25) * 25;
+  for (let g = first; X(g - travel) < w + 10; g += 25) {
+    const x = X(g - travel), big = Math.round(g) % 100 === 0;
+    line(ctx, [[x, groundY], [x, groundY + (big ? 9 : 5)]], C.rule, 1);
+    if (big) label(ctx, `${Math.round(g / 10)} cm`, x + 3, groundY + 17, C.muted, "left", 9.5);
+  }
+  const pose = fw.pose, legs = fw.state.legs;
+  // foot trails
+  trails.forEach((tr, i) => {
+    if (tr.length < 2) return;
+    line(ctx, tr.map((q) => [X(q.f - travel), Y(q.u)]), O.LEGS[i].side > 0 ? C.swing : C["swing-soft"], O.LEGS[i].side > 0 ? 1.6 : 1.2);
+  });
+  // far legs, body, near legs
+  const drawLeg = (i) => {
+    const lg = legs[i]; if (!lg) return;
+    const pts = O.legPoints(lg.angles).map((p) => legToGround(i, p, pose));
+    const xy = pts.map((q) => [X(q.forward), Y(q.up)]);
+    const col = legColor(i), wid = O.LEGS[i].side > 0 ? 7 : 5;
+    line(ctx, [xy[0], xy[1], xy[2]], col, wid);
+    line(ctx, [xy[2], xy[3]], col, wid - 1.5);
+    dot(ctx, xy[1][0], xy[1][1], wid * 0.75, C.panel, col);
+    dot(ctx, xy[2][0], xy[2][1], wid * 0.65, C.panel, col);
+    const air = !O.inStance(i, fw.phase) && fw.stepping;
+    dot(ctx, xy[3][0], xy[3][1], O.FOOT_RADIUS * s, air ? C.swing : col);
+  };
+  [1, 3].forEach(drawLeg);
+  const body = [[-132, -24], [126, -24], [146, -4], [146, 26], [122, 38], [-120, 38], [-132, 26]]
+    .map(([f, u]) => O.bodyToGround({ forward: f, left: O.BODY_W / 2, up: u }, pose)).map((q) => [X(q.forward), Y(q.up)]);
+  ctx.beginPath(); body.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+  ctx.fillStyle = C["accent-soft"]; ctx.fill(); ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.stroke();
+  const nose = O.bodyToGround({ forward: 146, left: O.BODY_W / 2, up: 11 }, pose);
+  label(ctx, "front", X(nose.forward) + 8, Y(nose.up), C.accent, "left", 10);
+  [0, 2].forEach(drawLeg);
+  O.LEGS.forEach((lg, i) => {
+    if (lg.side < 0) return;
+    const hip = legToGround(i, O.legPoints(legs[i] ? legs[i].angles : { hip: 0, femur: 0, knee: 90 })[0], pose);
+    label(ctx, lg.name, X(hip.forward), Y(hip.up) - 16, C.accent, "center", 11);
+  });
+}
+watch(heroCv, drawHero);
+const readout = $("#heroReadout");
+function updateReadout() {
+  const s = fw.stride, t = fw.strideTarget, rate = fw.stepRate;
+  const speed = (4 / 3) * s.forward * rate;
+  const air = fw.stepping ? O.LEGS.filter((_, i) => !O.inStance(i, fw.phase)).map((l) => l.name).join(" + ") || "none" : "standing";
+  readout.innerHTML = `<span>phase <b>${fw.phase.toFixed(2)}</b></span><span>stride <b>${fx(s.forward)}</b> → ${fx(t.forward, 0)} mm</span>` +
+    `<span>turn <b>${fx(s.turn)}</b>°</span><span>in the air <b>${air}</b></span><span>ideal speed <b>${fx(speed, 0)}</b> mm/s</span>` +
+    `<span>height <b>${fx(fw.pose.height, 0)}</b> mm</span>`;
+}
+
+// ---------- stride chart ----------
+const strideCv = $("#strideCanvas");
+function drawStride() {
+  const { ctx, w, h } = surface(strideCv);
+  const pad = 30, X = (i) => pad + (i / 299) * (w - pad - 8), Y = (v) => h / 2 - (v / 70) * (h / 2 - 12);
+  [-60, -30, 0, 30, 60].forEach((v) => { line(ctx, [[pad, Y(v)], [w - 8, Y(v)]], v ? C.grid : C.rule, 1); label(ctx, String(v), pad - 5, Y(v), C.muted, "right", 9.5); });
+  if (strideHistory.length > 1) {
+    line(ctx, strideHistory.map((q, i) => [X(i + 300 - strideHistory.length), Y(q.t)]), C.muted, 1.5, [5, 4]);
+    line(ctx, strideHistory.map((q, i) => [X(i + 300 - strideHistory.length), Y(q.s)]), C.accent, 2.2);
+  }
+  label(ctx, "mm", 6, 10, C.muted, "left", 9.5);
+}
+watch(strideCv, drawStride);
+
+// ---------- gait diagram ----------
+const clockCv = $("#clockCanvas");
+function drawClock() {
+  const { ctx, w, h } = surface(clockCv);
+  const left = 44, right = w - 10, top = 16, rowH = (h - top - 26) / 4;
+  const X = (p) => left + (p / 2) * (right - left);
+  for (let c = 0; c <= 2; c += 0.25) {
+    line(ctx, [[X(c), top - 4], [X(c), h - 22]], c % 1 === 0 ? C.rule : C.grid, 1);
+    label(ctx, c % 1 === 0 ? `cycle ${c}` : c.toFixed(2).replace(/^\d/, (d) => d), X(c), h - 11, C.muted, "center", 9.5);
+  }
+  O.LEGS.forEach((lg, i) => {
+    const y = top + i * rowH + rowH / 2;
+    label(ctx, lg.name, 8, y, C.ink, "left", 11);
+    for (let cyc = -1; cyc < 2; cyc++) {
+      // this leg's stance starts where its own phase is 0: phase = -offset (mod 1)
+      const start = cyc + ((1 - O.LEG_PHASE_OFFSET[i]) % 1);
+      const a = Math.max(0, start), b = Math.min(2, start + O.STANCE_FRACTION);
+      if (b > a) { ctx.fillStyle = i === 0 || i === 3 ? C.accent : C.ink; ctx.globalAlpha = 0.85; ctx.fillRect(X(a), y - rowH * 0.28, X(b) - X(a), rowH * 0.56); ctx.globalAlpha = 1; }
+    }
+  });
+  const now = fw.phase;
+  line(ctx, [[X(now), top - 6], [X(now), h - 20]], C.swing, 2);
+  line(ctx, [[X(now + 1), top - 6], [X(now + 1), h - 20]], C.swing, 1, [3, 3]);
+}
+watch(clockCv, drawClock);
+
+// ---------- foot path ----------
+const pathCv = $("#pathCanvas");
+function drawPath() {
+  const { ctx, w, h } = surface(pathCv);
+  const stride = fw.strideTarget.forward || 40, height = fw.stepHeight;
+  const span = Math.max(40, Math.abs(stride) * 0.85);
+  const ox = w / 2, oy = h - 34;
+  // up is stretched (at most 2x) so the whole swing fits
+  const sx = (w - 40) / (2 * span), sy = Math.min(2 * sx, (oy - 30) / (height * 1.15));
+  const X = (a) => ox + a * sx, Y = (u) => oy - u * sy;
+  line(ctx, [[10, oy], [w - 10, oy]], C.rule, 1);
+  label(ctx, "ground (where the foot stands)", 12, oy + 14, C.muted, "left", 9.5);
+  line(ctx, [[ox, 8], [ox, oy + 6]], C.grid, 1, [3, 3]);
+  // control polygon
+  const cp = O.SWING_ALONG.map((a, i) => [X(0.5 * a * stride), Y(O.SWING_UP[i] * height)]);
+  line(ctx, cp, C.rule, 1, [4, 4]);
+  cp.forEach(([x, y]) => { ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.strokeRect(x - 3.5, y - 3.5, 7, 7); });
+  // stance (sliding back) and swing (forward)
+  const stance = [], swing = [];
+  for (let k = 0; k <= 60; k++) { const t = k / 60; stance.push([X((0.5 - t) * stride), Y(-2 * Math.sin(Math.PI * t))]); }
+  for (let k = 0; k <= 120; k++) { const t = k / 120; swing.push([X(0.5 * O.swingCurve(O.SWING_ALONG, t) * stride), Y(height * O.swingCurve(O.SWING_UP, t))]); }
+  line(ctx, stance, C.ink, 2.2); line(ctx, swing, C.swing, 2.4);
+  label(ctx, "← stance, sliding back", X(0), Y(-2) + 14, C.ink, "center", 10);
+  label(ctx, `swing, ${height} mm high →`, X(0), Y(height * 0.5), C.swing, "center", 10);
+  [-0.5, 0.5].forEach((a) => label(ctx, `${a > 0 ? "+" : "−"}${Math.abs(a * stride)}`, X(a * stride), oy + 26, C.muted, "center", 9.5));
+  // where the front-left foot is now
+  if (fw.stepping) { const o = O.footOffset(0, fw.phase, fw.stride, O.FOOT_FORWARD, height, L.STEP_DEPTH); dot(ctx, X(o.forward), Y(o.up), 6, O.inStance(0, fw.phase) ? C.ink : C.swing, C.panel); }
+}
+watch(pathCv, drawPath);
+function updateTravelNote() {
+  const s = fw.strideTarget.forward, r = fw.stepRate;
+  $("#travelNote").textContent = `stride ${s} mm → ${fx((4 / 3) * s, 0)} mm per cycle → ${fx((4 / 3) * s * r, 0)} mm/s at ${r.toFixed(1)} steps/s`;
+}
+
+// ---------- turning ----------
+const turnCv = $("#turnCanvas");
+const turnIn = $("#tTurn"), turnFwd = $("#tFwd");
+function drawTurn() {
+  const { ctx, w, h } = surface(turnCv);
+  const theta = +turnIn.value, fwd = +turnFwd.value;
+  $("#otTurn").textContent = `${theta}°`; $("#otFwd").textContent = `${fwd} mm`;
+  const s = Math.min(w / 330, h / 320), cx = w / 2, cy = h / 2;
+  const P = (f, l) => [cx - l * s, cy - f * s];           // forward up, left to the left
+  const bl = O.BODY_L / 2 + 30, bw = O.BODY_W / 2 + 12;
+  ctx.beginPath(); [[bl, bw], [bl, -bw], [-bl, -bw], [-bl, bw]].forEach(([f, l], i) => { const [x, y] = P(f, l); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.closePath(); ctx.fillStyle = C["accent-soft"]; ctx.fill(); ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.stroke();
+  label(ctx, "front", ...P(bl - 14, 0), C.accent, "center", 10);
+  dot(ctx, cx, cy, 3.5, C.ink);
+  const rows = [];
+  O.LEGS.forEach((lg, i) => {
+    const foot = O.groundFoot(i, O.FOOT_FORWARD), r = Math.hypot(foot.forward, foot.left);
+    const ang = Math.atan2(foot.left, foot.forward);
+    line(ctx, [[cx, cy], P(foot.forward, foot.left)], C.grid, 1, [3, 3]);
+    // the arc the foot's spot travels for the turn
+    const half = theta / 2 / DEG, arc = [];
+    for (let k = 0; k <= 30; k++) { const a = ang - half + (2 * half * k) / 30; arc.push(P(r * Math.cos(a), r * Math.sin(a))); }
+    line(ctx, arc, C.swing, 1.5, [4, 3]);
+    const st = O.footStride(i, { forward: fwd, left: 0, turn: theta }, O.FOOT_FORWARD);
+    arrow(ctx, ...P(foot.forward - st.forward, foot.left - st.left), ...P(foot.forward + st.forward, foot.left + st.left), C.ink, 2.2);
+    dot(ctx, ...P(foot.forward, foot.left), 5, C.panel, C.ink);
+    label(ctx, lg.name, ...P(foot.forward + 18, foot.left + (lg.side > 0 ? 16 : -16)), C.muted, "center", 10);
+    rows.push(`<tr><td>${lg.name}</td><td class="mono">${fx(r, 0)}</td><td class="mono">${fx(st.forward)}</td><td class="mono">${fx(st.left)}</td></tr>`);
+  });
+  $("#turnTable").innerHTML = `<thead><tr><th>Foot</th><th>r (mm)</th><th>stride fwd</th><th>stride left</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+}
+watch(turnCv, drawTurn);
+[turnIn, turnFwd].forEach((el) => el.addEventListener("input", drawTurn));
+
+// ---------- body pose ----------
+const poseIn = { height: $("#qH"), forward: $("#qF"), left: $("#qL"), roll: $("#qR"), pitch: $("#qP"), yaw: $("#qY") };
+const poseTop = $("#poseTop"), poseSide = $("#poseSide");
+$("#qH").value = Math.round(O.STAND_HEIGHT);
+function readPose() { const p = {}; for (const k in poseIn) p[k] = +poseIn[k].value; return p; }
+function poseCheck(p) {
+  if (p.height < O.REST_HEIGHT - 0.5 || p.height > L.MAX_HEIGHT) return `height must be ${O.REST_HEIGHT.toFixed(0)}–${L.MAX_HEIGHT} mm`;
+  if (Math.abs(p.forward) > L.MAX_SHIFT || Math.abs(p.left) > L.MAX_SHIFT) return `shift must be within ±${L.MAX_SHIFT} mm`;
+  if (Math.max(Math.abs(p.roll), Math.abs(p.pitch), Math.abs(p.yaw)) > L.MAX_TILT) return `tilt must be within ±${L.MAX_TILT}°`;
+  return null;
+}
+function drawPose() {
+  const p = readPose();
+  $("#oqH").textContent = `${p.height} mm`; $("#oqF").textContent = `${p.forward} mm`; $("#oqL").textContent = `${p.left} mm`;
+  $("#oqR").textContent = `${p.roll}°`; $("#oqP").textContent = `${p.pitch}°`; $("#oqY").textContent = `${p.yaw}°`;
+  const rows = [], legs = [];
+  O.LEGS.forEach((lg, i) => {
+    const foot = O.groundFoot(i, O.FOOT_FORWARD), inLeg = O.footInLegFrame(i, p, foot), a = O.legInverse(inLeg);
+    let status = "ok", pulses = null;
+    if (!a) status = "out of reach";
+    else { pulses = [a.hip, a.femur, a.knee].map((d, k) => Math.round(O.angleToTicks(i * 3 + k, d))); if (pulses.some((q) => q < L.PWM_MIN || q > L.PWM_MAX)) status = "past servo range"; }
+    legs.push({ foot, inLeg, a, status });
+    rows.push(`<tr><td>${lg.name}</td><td class="mono">${fx(inLeg.forward)}, ${fx(inLeg.outward)}, ${fx(inLeg.up)}</td>` +
+      `<td class="mono">${a ? `${fx(a.hip)} / ${fx(a.femur)} / ${fx(a.knee)}` : "–"}</td><td class="mono">${pulses ? pulses.join(" ") : "–"}</td>` +
+      `<td><span class="pill ${status === "ok" ? "ok" : "bad"}">${status}</span></td></tr>`);
+  });
+  $("#poseTable").innerHTML = `<thead><tr><th>Leg</th><th>foot fwd, out, up (mm)</th><th>hip / femur / knee (°)</th><th>pulses</th><th></th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  const limit = poseCheck(p), bad = legs.find((l) => l.status !== "ok");
+  const v = $("#poseVerdict");
+  v.innerHTML = limit ? `<span class="pill bad">refused</span> not moving: ${limit}` : bad ? `<span class="pill bad">refused</span> a leg ${legs.indexOf(bad) >= 0 ? O.LEGS[legs.indexOf(bad)].name : ""} ${bad.status}` : `<span class="pill ok">allowed</span> the firmware would move here`;
+  // top view
+  { const { ctx, w, h } = surface(poseTop); const s = Math.min(w / 300, h / 330), cx = w / 2, cy = h / 2;
+    const P = (q) => [cx - q.left * s, cy - q.forward * s];
+    const corners = [[150, 42], [150, -42], [-140, -42], [-140, 42]].map(([f, l]) => P(O.bodyToGround({ forward: f, left: l, up: 0 }, p)));
+    ctx.beginPath(); corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+    ctx.fillStyle = C["accent-soft"]; ctx.fill(); ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.stroke();
+    legs.forEach((lg, i) => {
+      const hip = O.bodyToGround({ forward: O.LEGS[i].front * O.BODY_L / 2, left: O.LEGS[i].side * O.BODY_W / 2, up: 0 }, p);
+      const col = lg.status === "ok" ? C.ink : C.bad;
+      line(ctx, [P(hip), P(lg.foot)], col, 3);
+      dot(ctx, ...P(lg.foot), 5, col);
+    });
+    label(ctx, "top", 8, 10, C.muted, "left", 9.5);
+    const nose = P(O.bodyToGround({ forward: 150, left: 0, up: 0 }, p)); label(ctx, "front", nose[0], nose[1] - 9, C.accent, "center", 9.5);
+  }
+  // side view from the left
+  { const { ctx, w, h } = surface(poseSide); const s = Math.min(w / 440, (h - 30) / 250), gy = h - 18;
+    const P = (q) => [w / 2 + q.forward * s, gy - (q.up + O.FOOT_RADIUS) * s];
+    line(ctx, [[0, gy], [w, gy]], C.rule, 1.5);
+    const order = [1, 3, 0, 2];
+    const draw = (i) => {
+      const lg = legs[i]; if (!lg.a) { line(ctx, [P(O.bodyToGround({ forward: O.LEGS[i].front * O.BODY_L / 2, left: O.LEGS[i].side * O.BODY_W / 2, up: 0 }, p)), P(lg.foot)], C.bad, 2, [4, 3]); return; }
+      const pts = O.legPoints(lg.a).map((q) => P(O.bodyToGround(O.legFrameToBody(i, q), p)));
+      const col = lg.status !== "ok" ? C.bad : O.LEGS[i].side > 0 ? C.ink : C.far;
+      line(ctx, pts.slice(0, 3), col, O.LEGS[i].side > 0 ? 5 : 3.5); line(ctx, pts.slice(2), col, O.LEGS[i].side > 0 ? 4 : 3);
+      dot(ctx, pts[3][0], pts[3][1], 4, col);
+    };
+    order.slice(0, 2).forEach(draw);
+    const body = [[-132, -24], [126, -24], [146, -4], [146, 26], [122, 38], [-120, 38], [-132, 26]].map(([f, u]) => P(O.bodyToGround({ forward: f, left: O.BODY_W / 2, up: u }, p)));
+    ctx.beginPath(); body.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+    ctx.fillStyle = C["accent-soft"]; ctx.fill(); ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.stroke();
+    order.slice(2).forEach(draw);
+    label(ctx, "side, from the left", 8, 10, C.muted, "left", 9.5);
+  }
+}
+Object.values(poseIn).forEach((el) => el.addEventListener("input", drawPose));
+watch(poseTop, drawPose); watch(poseSide, drawPose);
+
+// ---------- leg IK ----------
+const ikSide = $("#ikSide"), ikFront = $("#ikFront"), kOut = $("#kOut"), kLeg = $("#kLeg");
+const ik = { forward: O.FOOT_FORWARD, up: -O.STAND_HEIGHT };
+let ikView = null;
+function drawIK() {
+  const outward = +kOut.value, leg = +kLeg.value;
+  $("#okOut").textContent = `${outward} mm`;
+  const foot = { forward: ik.forward, outward, up: ik.up };
+  const a = O.legInverse(foot);
+  // side view (forward right, up up)
+  { const { ctx, w, h } = surface(ikSide); const s = Math.min(w / 300, h / 270);
+    const ox = w * 0.5, oy = 22, X = (f) => ox + f * s, Y = (u) => oy - u * s;
+    ikView = { X, Y, s, ox, oy };
+    // reachable band around the femur axis
+    const fy = Y(-O.COXA_OFFSET);
+    ctx.beginPath(); ctx.arc(X(0), fy, (O.FEMUR + O.TIBIA) * s, 0, Math.PI * 2); ctx.arc(X(0), fy, Math.abs(O.FEMUR - O.TIBIA) * s, 0, Math.PI * 2, true);
+    ctx.fillStyle = C.grid; ctx.fill("evenodd");
+    label(ctx, "reach of a straight leg: 229 mm", X(0), Y(-O.COXA_OFFSET - O.FEMUR - O.TIBIA) - 9 > h - 8 ? h - 8 : Math.min(h - 8, Y(-O.COXA_OFFSET - O.FEMUR - O.TIBIA) + 12), C.muted, "center", 9.5);
+    line(ctx, [[0, Y(0)], [w, Y(0)]], C.rule, 1, [3, 4]);
+    label(ctx, "hip axis", 6, Y(0) + 9, C.muted, "left", 9.5);
+    if (a) {
+      const pts = O.legPoints(a).map((q) => [X(q.forward), Y(q.up)]);
+      line(ctx, [pts[1], pts[3]], C.swing, 1.5, [5, 4]);                 // reach line
+      line(ctx, [pts[0], pts[1]], C.muted, 3);
+      line(ctx, [pts[1], pts[2]], C.ink, 7); line(ctx, [pts[2], pts[3]], C.ink, 5.5);
+      dot(ctx, ...pts[1], 6, C.panel, C.ink); dot(ctx, ...pts[2], 6, C.panel, C.ink);
+      // femur angle from vertical, knee bend
+      const fr = 34;
+      ctx.beginPath(); ctx.moveTo(pts[1][0], pts[1][1]); ctx.arc(pts[1][0], pts[1][1], fr, Math.PI / 2, Math.PI / 2 - a.femur / DEG, a.femur > 0);
+      ctx.closePath(); ctx.fillStyle = C["accent-soft"]; ctx.fill();
+      line(ctx, [pts[1], [pts[1][0], pts[1][1] + fr + 6]], C.accent, 1, [2, 3]);
+      label(ctx, `femur ${fx(a.femur)}°`, pts[1][0] + 10, pts[1][1] - 12, C.accent, "left", 10.5);
+      label(ctx, `knee ${fx(a.knee)}°`, pts[2][0] + (pts[2][0] < pts[3][0] ? -10 : 10), pts[2][1] - 12, C.accent, pts[2][0] < pts[3][0] ? "right" : "left", 10.5);
+      label(ctx, `reach ${fx(a.reach)} mm`, (pts[1][0] + pts[3][0]) / 2 + 8, (pts[1][1] + pts[3][1]) / 2, C.swing, "left", 10);
+    }
+    dot(ctx, X(foot.forward), Y(foot.up), 11, a ? C.accent : C.bad, C.panel);
+    label(ctx, "drag", X(foot.forward), Y(foot.up) + 20, C.muted, "center", 9.5);
+    label(ctx, "front →", w - 8, 12, C.muted, "right", 9.5);
+  }
+  // front view (outward right for this leg)
+  { const { ctx, w, h } = surface(ikFront); const s = Math.min(w / 150, h / 270);
+    const ox = w * 0.28, oy = 22, X = (o) => ox + (o + O.COXA) * s, Y = (u) => oy - u * s;
+    line(ctx, [[0, Y(0)], [w, Y(0)]], C.rule, 1, [3, 4]);
+    dot(ctx, X(-O.COXA), Y(0), 5, C.ink);
+    label(ctx, "hip axis", X(-O.COXA), Y(0) - 12, C.muted, "center", 9.5);
+    if (a) {
+      const pts = O.legPoints(a).map((q) => [X(q.outward), Y(q.up)]);
+      const plane0 = [X(0), Y(-30)];
+      line(ctx, [pts[0], [X(0), Y(0)]], C.grid, 1, [2, 3]);
+      line(ctx, [[X(0), Y(0)], [X(0), Y(-250)]], C.grid, 1, [2, 3]);
+      line(ctx, [pts[0], pts[1]], C.muted, 3);
+      line(ctx, [pts[1], pts[3]], C.ink, 5);
+      dot(ctx, ...pts[3], 6, C.accent);
+      label(ctx, `hip ${fx(a.hip)}°`, X(0) + 6, Y(-50), C.accent, "left", 10.5);
+      label(ctx, `COXA 60.9`, (pts[0][0] + X(0)) / 2, Y(0) + 11, C.muted, "center", 9);
+      void plane0;
+    }
+    label(ctx, "outward →", w - 6, 12, C.muted, "right", 9.5);
+  }
+  // the maths with numbers
+  const side = outward + O.COXA;
+  const m = $("#ikMath");
+  if (!a) {
+    m.innerHTML = `foot = (${fx(foot.forward)}, ${fx(outward)}, ${fx(foot.up)}) mm\n<span class="n">out of reach</span>: the straight-line distance from the femur axis\nmust be between |111 − 118| = 7 and 111 + 118 = 229 mm`;
+  } else {
+    m.innerHTML =
+`side      = outward + COXA          = ${fx(outward)} + 60.9 = <span class="n">${fx(side)}</span>
+legLength = √(side² + up² − COXA²)  = <span class="n">${fx(a.legLength)}</span>
+hip       = atan2(side, −up) − atan2(COXA, legLength)
+          = ${fx(Math.atan2(side, -foot.up) * DEG)}° − ${fx(Math.atan2(O.COXA, a.legLength) * DEG)}° = <span class="n">${fx(a.hip)}°</span>
+down      = legLength − 10          = <span class="n">${fx(a.down)}</span>
+reach     = √(forward² + down²)     = <span class="n">${fx(a.reach)}</span>
+cos knee  = (reach² − 111² − 118²) / (2·111·118) = <span class="n">${a.cosKnee.toFixed(3)}</span>
+knee      = acos(${a.cosKnee.toFixed(3)})  = <span class="n">${fx(a.knee)}°</span>
+femur     = atan2(forward, down)
+            − atan2(118·sin knee, 111 + 118·cos knee)
+          = ${fx(a.footAngle)}° − ${fx(a.kneeOffset)}° = <span class="n">${fx(a.femur)}°</span>`;
+  }
+  const v = $("#ikVerdict");
+  if (!a) v.innerHTML = `<span class="pill bad">out of reach</span>`;
+  else {
+    const pulses = [a.hip, a.femur, a.knee].map((d, k) => Math.round(O.angleToTicks(leg * 3 + k, d)));
+    const bad = pulses.map((q) => q < L.PWM_MIN || q > L.PWM_MAX);
+    v.innerHTML = `${O.LEGS[leg].name} pulses: ` + pulses.map((q, k) => `${O.JOINTS[k]} <span class="pill ${bad[k] ? "bad" : "ok"}">${q}</span>`).join(" · ") +
+      (bad.some(Boolean) ? ` <span class="pill bad">past the 70–600 range: refused</span>` : "");
+  }
+}
+watch(ikSide, drawIK); watch(ikFront, drawIK);
+kOut.addEventListener("input", drawIK); kLeg.addEventListener("change", drawIK);
+function ikDrag(e) {
+  if (!ikView) return;
+  const r = ikSide.getBoundingClientRect();
+  ik.forward = Math.max(-200, Math.min(200, (e.clientX - r.left - ikView.ox) / ikView.s));
+  ik.up = Math.max(-240, Math.min(0, -(e.clientY - r.top - ikView.oy) / ikView.s));
+  drawIK();
+}
+ikSide.addEventListener("pointerdown", (e) => { ikSide.setPointerCapture(e.pointerId); ikDrag(e); });
+ikSide.addEventListener("pointermove", (e) => { if (ikSide.hasPointerCapture(e.pointerId)) ikDrag(e); });
+$("#ikStand").addEventListener("click", () => { ik.forward = O.FOOT_FORWARD; ik.up = -O.STAND_HEIGHT; kOut.value = 0; drawIK(); });
+$("#ikRest").addEventListener("click", () => { const f = O.legForward({ hip: 0, femur: -76, knee: 136 }); ik.forward = f.forward; ik.up = f.up; kOut.value = 0; drawIK(); });
+
+// ---------- servo pulse ----------
+const uJoint = $("#uJoint"), uAngle = $("#uAngle"), pulseCv = $("#pulseCanvas");
+uJoint.innerHTML = O.LEGS.flatMap((lg, i) => O.JOINTS.map((j, k) => `<option value="${i * 3 + k}">${lg.name} ${j} (ch ${O.CAL[i * 3 + k][0]})</option>`)).join("");
+uJoint.value = "10";
+const angleRange = [[-45, 45], [-120, 80], [0, 170]];
+function setJointRange(keep) {
+  const k = +uJoint.value % 3, [lo, hi] = angleRange[k];
+  uAngle.min = lo; uAngle.max = hi;
+  if (!keep) uAngle.value = [0, -58, 107][k];
+}
+setJointRange(false);
+$("#calTable").innerHTML = `<thead><tr><th>Joint</th><th>ch</th><th>centre</th><th>dir</th><th>ticks/°</th><th>standing pulse</th></tr></thead><tbody>` +
+  O.LEGS.flatMap((lg, i) => O.JOINTS.map((j, k) => { const c = O.CAL[i * 3 + k]; return `<tr data-j="${i * 3 + k}"><td>${lg.name} ${j}</td><td class="mono">${c[0]}</td><td class="mono">${c[1]}</td><td class="mono">${c[2] > 0 ? "+1" : "−1"}</td><td class="mono">${c[3]}</td><td class="mono">${Math.round(O.angleToTicks(i * 3 + k, O.STAND_ANGLE[k]))}</td></tr>`; })).join("") + `</tbody>`;
+function drawPulse() {
+  const j = +uJoint.value, deg = +uAngle.value, c = O.CAL[j], ref = O.REF_ANGLE[j % 3];
+  const t = O.angleToTicks(j, deg), ticks = Math.round(t), ok = ticks >= L.PWM_MIN && ticks <= L.PWM_MAX;
+  $("#ouAngle").textContent = `${deg}°`;
+  $("#pulseMath").innerHTML =
+`pulse = centre + dir × ticks/° × (angle − reference)
+      = ${c[1]} ${c[2] > 0 ? "+" : "−"} ${c[3]} × (${deg} − ${ref})
+      = <span class="n">${ticks}</span> ticks = ${fx(O.ticksToMicros(ticks), 0)} µs  ${ok ? "" : '<span class="n">outside 70–600: refused</span>'}
+
+1 tick = 20 ms / 4096 = 4.88 µs`;
+  document.querySelectorAll("#calTable tr[data-j]").forEach((tr) => tr.style.background = +tr.dataset.j === j ? "var(--accent-soft)" : "");
+  const { ctx, w, h } = surface(pulseCv);
+  const left = 12, right = w - 12, X = (tk) => left + (tk / 4096) * (right - left) * 4, base = h - 40, top = 34;
+  // show the first quarter of the frame (0-1024 ticks = 5 ms), where pulses live
+  ctx.fillStyle = C.grid; ctx.fillRect(X(L.PWM_MIN), top - 6, X(L.PWM_MAX) - X(L.PWM_MIN), base - top + 12);
+  label(ctx, "allowed 70–600", (X(L.PWM_MIN) + X(L.PWM_MAX)) / 2, top - 14, C.muted, "center", 9.5);
+  const hi = Math.max(0, Math.min(1024, ticks));
+  line(ctx, [[left, base], [X(0), top], [X(hi), top], [X(hi), base], [right, base]], ok ? C.accent : C.bad, 2.4);
+  for (let tk = 0; tk <= 1024; tk += 128) { line(ctx, [[X(tk), base], [X(tk), base + 5]], C.rule, 1); label(ctx, `${fx(O.ticksToMicros(tk) / 1000, 1)} ms`, X(tk), base + 15, C.muted, "center", 9); }
+  label(ctx, `${ticks} ticks`, X(hi) + 6, (top + base) / 2, ok ? C.accent : C.bad, "left", 11);
+  label(ctx, "first 5 ms of the 20 ms frame", right, h - 6, C.muted, "right", 9);
+}
+uJoint.addEventListener("change", () => { setJointRange(false); drawPulse(); });
+uAngle.addEventListener("input", drawPulse);
+watch(pulseCv, drawPulse);
+
+// ---------- complementary filter ----------
+const filterCv = $("#filterCanvas"), fT = $("#fT"), fRock = $("#fRock"), fBias = $("#fBias");
+const flt = { t: 0, tilt: 0, samples: [] };
+function trueTilt(t) { const c = t % 16; return c < 4 ? 0 : c < 6 ? -4 * (c - 4) / 2 : c < 10 ? -4 : c < 12 ? -4 + 4 * (c - 10) / 2 : 0; }
+let noiseSeed = 7; const rnd = () => ((noiseSeed = (noiseSeed * 16807) % 2147483647) / 2147483647 - 0.5);
+function stepFilter(dt) {
+  const T = +fT.value, rock = +fRock.value, bias = +fBias.value;
+  const t0 = flt.t; flt.t += dt;
+  const truth = trueTilt(flt.t), rate = (truth - trueTilt(t0)) / dt;
+  const accel = truth + rock * Math.sin(2 * Math.PI * 1.0 * flt.t) * 0.9 + rock * 0.25 * Math.sin(2 * Math.PI * 2.1 * flt.t) + rnd() * 1.2;
+  const gyro = rate + bias + rnd() * 2;
+  flt.tilt += gyro * dt;
+  flt.tilt += (dt / (T + dt)) * (accel - flt.tilt);
+  flt.samples.push({ t: flt.t, truth, accel, est: flt.tilt });
+  while (flt.samples.length && flt.samples[0].t < flt.t - 10) flt.samples.shift();
+}
+function drawFilter() {
+  $("#ofT").textContent = `${(+fT.value).toFixed(1)} s`; $("#ofRock").textContent = `±${(+fRock.value).toFixed(1)}°`; $("#ofBias").textContent = `${(+fBias.value).toFixed(1)}°/s`;
+  const { ctx, w, h } = surface(filterCv);
+  const pad = 30, X = (t) => pad + ((t - (flt.t - 10)) / 10) * (w - pad - 8), Y = (v) => h / 2 - (v / 14) * (h / 2 - 10);
+  [-12, -6, 0, 6, 12].forEach((v) => { line(ctx, [[pad, Y(v)], [w - 8, Y(v)]], v ? C.grid : C.rule, 1); label(ctx, `${v}°`, pad - 4, Y(v), C.muted, "right", 9); });
+  const S = flt.samples; if (S.length < 2) return;
+  line(ctx, S.map((q) => [X(q.t), Y(q.accel)]), C.far, 1.2);
+  line(ctx, S.map((q) => [X(q.t), Y(q.truth)]), C.ink, 2);
+  line(ctx, S.map((q) => [X(q.t), Y(q.est)]), C.accent, 2.4);
+  const err = (k) => Math.sqrt(S.reduce((a, q) => a + (q[k] - q.truth) ** 2, 0) / S.length);
+  label(ctx, `RMS error  accel ${err("accel").toFixed(1)}°   filtered ${err("est").toFixed(1)}°`, w - 10, 12, C.muted, "right", 10);
+}
+watch(filterCv, drawFilter);
+[fT, fRock, fBias].forEach((el) => el.addEventListener("input", drawFilter));
+for (let i = 0; i < 500; i++) stepFilter(0.02);
+
+// ---------- levelling ----------
+const levelCv = $("#levelCanvas"), lSlope = $("#lSlope");
+const lv = { gain: 1.5, air: false };
+function drawLevel() {
+  const slope = +lSlope.value; $("#olSlope").textContent = `${slope}°`;
+  const dt = 0.02, Tend = 8, data = [];
+  let corr = 0;
+  for (let t = 0; t <= Tend + 1e-9; t += dt) {
+    const measured = lv.air ? slope : slope + corr;     // feet off the ground: the body can't tilt
+    data.push({ t, measured, corr });
+    corr = Math.max(-15, Math.min(15, corr + lv.gain * dt * (0 - measured)));
+  }
+  const { ctx, w, h } = surface(levelCv);
+  const pad = 32, X = (t) => pad + (t / Tend) * (w - pad - 10), Y = (v) => (h - 14) / 2 - (v / 21) * ((h - 14) / 2 - 10);
+  [-20, -15, -10, 0, 10, 15, 20].forEach((v) => { line(ctx, [[pad, Y(v)], [w - 10, Y(v)]], Math.abs(v) === 15 ? C.rule : C.grid, 1, Math.abs(v) === 15 ? [4, 3] : []); label(ctx, `${v}°`, pad - 4, Y(v), C.muted, "right", 9); });
+  for (let t = 0; t <= Tend; t += 2) label(ctx, `${t} s`, X(t), h - 6, C.muted, "center", 9);
+  line(ctx, data.map((q) => [X(q.t), Y(q.measured)]), C.ink, 2.2);
+  line(ctx, data.map((q) => [X(q.t), Y(q.corr)]), C.accent, 2.2);
+  label(ctx, "measured tilt", X(0.15), Y(slope) + (slope < 0 ? 12 : -12), C.ink, "left", 10);
+  label(ctx, "correction", X(Tend) - 4, Y(data[data.length - 1].corr) + (data[data.length - 1].corr > 0 ? 12 : -12), C.accent, "right", 10);
+  const end = data[data.length - 1];
+  const note = $("#levelNote");
+  if (lv.air) note.textContent = `Feet off the ground: the measured tilt stays at ${slope}°, so the correction keeps growing until it hits the ±15° limit. Put down, the robot would tilt by ${fx(end.corr, 0)}°.`;
+  else if (Math.abs(slope) > 15) note.textContent = `The correction stops at the ±15° limit, so ${Math.abs(slope) - 15}° of the slope stays.`;
+  else note.textContent = `After 1 s the remaining tilt is ${fx(Math.abs(slope) * Math.exp(-lv.gain), 1)}° (${fx(Math.exp(-lv.gain) * 100, 0)}% of the slope). On the robot a board tipped 4° was level again in about 1.5 s.`;
+}
+watch(levelCv, drawLevel);
+lSlope.addEventListener("input", drawLevel);
+const lBtns = { stand: $("#lStand"), walk: $("#lWalk"), air: $("#lAir") };
+function setLevelMode(m) {
+  lv.gain = m === "walk" ? 0.3 : 1.5; lv.air = m === "air";
+  Object.entries(lBtns).forEach(([k, b]) => b.setAttribute("aria-pressed", String(k === m)));
+  drawLevel();
+}
+Object.entries(lBtns).forEach(([k, b]) => b.addEventListener("click", () => setLevelMode(k)));
+
+// ---------- servo torque ----------
+const torqueCv = $("#torqueCanvas"), sErr = $("#sErr");
+function drawTorque() {
+  const e = +sErr.value; $("#osErr").textContent = `${e.toFixed(1)}°`;
+  const torque = (d) => Math.max(-1, Math.min(1, 30 * d / DEG));
+  const { ctx, w, h } = surface(torqueCv);
+  const pad = 54, X = (d) => pad + ((d + 6) / 12) * (w - pad - 12), Y = (t) => h / 2 - (t / 1.25) * (h / 2 - 16);
+  [-1, -0.5, 0, 0.5, 1].forEach((v) => { line(ctx, [[pad, Y(v)], [w - 12, Y(v)]], v ? C.grid : C.rule, 1); label(ctx, `${v} N·m`, pad - 4, Y(v), C.muted, "right", 9); });
+  [-6, -4, -2, 0, 2, 4, 6].forEach((d) => label(ctx, `${d}°`, X(d), h - 6, C.muted, "center", 9));
+  const pts = []; for (let d = -6; d <= 6.001; d += 0.05) pts.push([X(d), Y(torque(d))]);
+  line(ctx, pts, C.accent, 2.4);
+  const sat = DEG / 30;
+  [-sat, sat].forEach((d) => line(ctx, [[X(d), Y(-1.2)], [X(d), Y(1.2)]], C.rule, 1, [3, 3]));
+  dot(ctx, X(e), Y(torque(e)), 6, Math.abs(e) >= sat ? C.bad : C.accent, C.panel);
+  $("#torqueNote").textContent = Math.abs(e) >= sat
+    ? `${e.toFixed(1)}° off target: the servo is at its 1 N·m limit and can't push harder. The gait check's lag of 10–30° means servos spend part of each step like this.`
+    : `${e.toFixed(1)}° off target: ${fx(Math.abs(torque(e)), 2)} N·m (${fx(Math.abs(torque(e)) * 10.2, 1)} kg·cm), ${fx(Math.abs(torque(e)) * 100, 0)}% of the limit.`;
+}
+watch(torqueCv, drawTorque);
+sErr.addEventListener("input", drawTorque);
+
+// ---------- gait sweep ----------
+const RATES = [0.5, 1, 1.5, 2, 2.5], HEIGHTS = [10, 20, 30, 40];
+const SWEEP = {
+  travel: [[82.2, 64.8, 63.8, 15.5, -1.0], [61.8, 65.5, 65.0, 35.1, 26.6], [25.6, 79.0, 69.4, 67.9, 54.9], [11.4, 80.3, 76.0, 68.3, 36.9]],
+  speed: [[41, 65, 96, 31, -2], [31, 65, 97, 70, 66], [13, 79, 104, 136, 137], [6, 80, 114, 137, 92]],
+  torque: [[4.5, 7.0, 7.9, 14.8, 19.5], [7.5, 9.0, 12.3, 18.3, 22.9], [7.9, 11.0, 17.2, 21.9, 25.9], [11.4, 14.2, 23.0, 32.9, 37.0]],
+  pitch: [[2.2, 1.8, 1.2, 1.5, 1.4], [4.9, 4.7, 2.6, 2.8, 2.8], [8.0, 6.0, 3.1, 3.6, 3.5], [11.5, 7.9, 3.7, 5.7, 7.1]],
+  lag: [[5.6, 11.5, 15.9, 24.7, 23.8], [12.7, 10.0, 19.4, 24.8, 24.3], [12.6, 11.2, 23.1, 27.8, 26.2], [15.3, 13.2, 27.4, 30.3, 29.3]],
+};
+const METRIC = {
+  travel: { fmt: (v) => `${Math.round((v / 80) * 100)}%`, good: (v) => v / 85, unit: "of the ideal 80 mm per cycle" },
+  speed: { fmt: (v) => `${v}`, good: (v) => v / 140, unit: "mm/s forward" },
+  torque: { fmt: (v) => `${v}%`, good: (v) => v / 37, unit: "of the time servos are at full torque", bad: true },
+  pitch: { fmt: (v) => `${v}°`, good: (v) => v / 11.5, unit: "largest pitch while walking", bad: true },
+};
+let metric = "travel", sel = [1, 2];
+const heat = $("#heat");
+function drawHeat() {
+  const m = METRIC[metric];
+  heat.innerHTML = `<span class="hd">mm \\ /s</span>` + RATES.map((r) => `<span class="hd">${r}</span>`).join("") +
+    HEIGHTS.map((hh, i) => `<span class="rh">${hh} mm</span>` + RATES.map((r, j) => {
+      const v = SWEEP[metric][i][j], k = Math.max(0, Math.min(1, m.good(v)));
+      const col = m.bad ? "var(--bad)" : "var(--accent)";
+      return `<button type="button" class="${sel[0] === i && sel[1] === j ? "sel" : ""}" data-i="${i}" data-j="${j}" style="background:color-mix(in oklab, ${col} ${Math.round(k * 55)}%, var(--panel))" aria-label="${hh} mm at ${r} per second: ${m.fmt(v)}">${m.fmt(v)}</button>`;
+    }).join("")).join("");
+  const [i, j] = sel;
+  $("#heatNote").innerHTML = `<b>g ${HEIGHTS[i]} ${RATES[j]}</b>: ${SWEEP.travel[i][j]} mm per cycle (${Math.round(SWEEP.travel[i][j] / 0.8)}% of ideal), ${SWEEP.speed[i][j]} mm/s, ` +
+    `full torque ${SWEEP.torque[i][j]}% of the time, pitch up to ${SWEEP.pitch[i][j]}°, servo lag up to ${SWEEP.lag[i][j]}°. Colour: ${m.unit}.`;
+}
+heat.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; sel = [+b.dataset.i, +b.dataset.j]; drawHeat(); });
+document.querySelectorAll("[data-metric]").forEach((b) => b.addEventListener("click", () => {
+  metric = b.dataset.metric; document.querySelectorAll("[data-metric]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); drawHeat();
+}));
+$("#heatTry").addEventListener("click", () => {
+  send(`g ${HEIGHTS[sel[0]]} ${RATES[sel[1]]}`); send("w 60 0 0");
+  document.getElementById("live").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  setPlaying(true);
+});
+drawHeat();
+
+const STD = [
+  ["forward", "w 60 0 0", "65.5 mm", 65.5 / 80, 4.7, 9.0], ["back", "w −60 0 0", "92.2 mm", 92.2 / 80, 3.1, 4.7],
+  ["left", "w 0 30 0", "38.9 mm, 8 back", 38.9 / 40, 5.1, 7.2], ["right", "w 0 −30 0", "38.7 mm, 8 back", 38.7 / 40, 5.1, 7.1],
+  ["turn left", "w 0 0 15", "20.2°, 7.5 back", 20.2 / 20, 5.0, 6.6], ["turn right", "w 0 0 −15", "20.2°, 7.6 back", 20.2 / 20, 5.0, 6.6],
+  ["forward + turn", "w 40 0 10", "43.1 mm, 14.5°", 43.1 / 53.3, 5.2, 7.5],
+];
+$("#stdTable").innerHTML = STD.map(([n, c, mv, sh, p, t]) => `<tr><td>${n}</td><td><code>${c}</code></td><td class="mono">${mv}</td><td class="mono">${Math.round(sh * 100)}%</td><td class="mono">${p}°</td><td class="mono">${t}%</td></tr>`).join("");
+
+// ---------- simulator: one 20 ms tick ----------
+const PHYS_STAGES = [
+  ["Where everything is", "From the 18 numbers that describe the robot (body position and turn, 12 joint angles), work out where every part and foot sphere is."],
+  ["What touches", "Test the collision shapes against the floor. Walking, that is usually two to four foot spheres."],
+  ["Forces", "Servo torque 30 × (target − angle) − 1.28 × speed, limited to ±1 N·m; joint damping and dry friction; gravity on every part."],
+  ["Contacts", "The Newton solver finds the floor's push on each foot: feet may not sink in, and the sideways force stays within μ = 1 × the push (up to 50 iterations)."],
+  ["Step", "M(q)·q̈ + c = τ + Jᵀf gives every joint's acceleration; speeds and angles move on 2 ms (semi-implicit Euler)."],
+];
+const TICK = [
+  { label: "firmware", cls: "fw", title: "Firmware update · <code>robot.update()</code>",
+    body: () => `<p>The same update as the loop in <code>robot.cpp</code>, in Python: move the body a step towards the pose asked for, ease the stride, move the step clock on, place the four feet, run the leg IK and check every pulse is within 70–600. Out come 12 joint angles.</p>
+      <p class="mono" style="font-size:0.8rem">${fw.state.legs.map((lg, i) => `${O.LEGS[i].name} ${fx(lg.angles.hip)} ${fx(lg.angles.femur)} ${fx(lg.angles.knee)}`).join(" · ")} °</p>
+      <p class="cap">Those are the angles of the robot at the top of the page right now.</p>` },
+  { label: "→", cls: "hand", title: "Hand-over · <code>joint_targets()</code>",
+    body: () => `<p>The firmware numbers its legs FL, FR, RL, RR; the MuJoCo model fr, fl, rr, rl. <code>joint_targets()</code> reorders them and turns degrees into radians, and they become <code>data.ctrl</code>: the 12 servos' targets for the next 20 ms.</p><p>The angles mean the same in both, so nothing else changes: a test checks the same angles put every foot within 0.001 mm of the same place.</p>` },
+  ...Array.from({ length: 10 }, (_, k) => ({ label: String(k + 1), cls: "phys", title: `Physics step ${k + 1} of 10 · ${2 * k}–${2 * k + 2} ms · <code>mj_step</code>`,
+    body: () => `<ol class="stages">${PHYS_STAGES.map(([t, d]) => `<li><b>${t}.</b> ${d}</li>`).join("")}</ol>` })),
+  { label: "measure", cls: "meas", title: "Measure · <code>FirmwareSim</code>",
+    body: () => `<p>Read off the physics: how far the body has moved and how it is tilted, the biggest gap between a servo's target and its angle, how many servos are at 99% or more of their torque limit, and whether the robot has fallen (body below half the rest height, or tilted past 45°). Then the next tick starts.</p>` },
+];
+const tickEl = $("#tick"), tickDetail = $("#tickDetail");
+let tickAt = 0, tickTimer = null;
+tickEl.innerHTML = TICK.map((t, i) => `<button type="button" class="${t.cls}" data-i="${i}" aria-label="${t.title.replace(/<[^>]+>/g, "")}">${t.label}</button>`).join("");
+function showTick(i) {
+  tickAt = (i + TICK.length) % TICK.length;
+  tickEl.querySelectorAll("button").forEach((b, k) => b.setAttribute("aria-pressed", String(k === tickAt)));
+  tickDetail.innerHTML = `<h4>${TICK[tickAt].title}</h4>${TICK[tickAt].body()}`;
+}
+function setTickPlaying(on) {
+  clearInterval(tickTimer); tickTimer = on ? setInterval(() => showTick(tickAt + 1), 1600) : null;
+  $("#tickPlay").textContent = on ? "Pause" : "Play";
+}
+tickEl.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { setTickPlaying(false); showTick(+b.dataset.i); } });
+$("#tickPrev").addEventListener("click", () => { setTickPlaying(false); showTick(tickAt - 1); });
+$("#tickNext").addEventListener("click", () => { setTickPlaying(false); showTick(tickAt + 1); });
+$("#tickPlay").addEventListener("click", () => setTickPlaying(!tickTimer));
+showTick(0);
+
+// ---------- simulator: the model ----------
+const modelCv = $("#modelCanvas");
+// MuJoCo's collision box for the body (model/scene.xml), in the firmware's body frame (mm).
+const BODY_BOX = { forward: [-172.8, 185.8], up: [-46.1, 28.4], size: "359 × 114 × 75 mm" };
+function drawModel() {
+  const { ctx, w, h } = surface(modelCv);
+  const pose = O.standPose(), legs = O.feet(pose, false, 0, { forward: 0, left: 0, turn: 0 }, 20).legs;
+  const s = Math.min(w / 470, (h - 40) / 230), gy = h - 24;
+  const P = (q) => [w / 2 + q.forward * s, gy - (q.up + O.FOOT_RADIUS) * s];
+  line(ctx, [[0, gy], [w, gy]], C.rule, 1.5);
+  label(ctx, "floor (plane)", 8, gy + 12, C.muted, "left", 9.5);
+  const shapes = (i) => {
+    const pts = O.legPoints(legs[i].angles).map((q) => P(O.bodyToGround(O.legFrameToBody(i, q), pose)));
+    const k = (O.TIBIA - O.FOOT_RADIUS) / O.TIBIA;
+    const tibiaEnd = [pts[2][0] + (pts[3][0] - pts[2][0]) * k, pts[2][1] + (pts[3][1] - pts[2][1]) * k];
+    const near = O.LEGS[i].side > 0;
+    ctx.globalAlpha = near ? 0.9 : 0.45;
+    line(ctx, [pts[1], pts[2]], C["accent-soft"], 30 * s);
+    line(ctx, [pts[2], tibiaEnd], C["accent-soft"], 20 * s);
+    dot(ctx, pts[3][0], pts[3][1], O.FOOT_RADIUS * s, C["accent-soft"], C.accent);
+    ctx.globalAlpha = 1;
+    line(ctx, [pts[0], pts[1], pts[2], pts[3]], near ? C.ink : C.far, 1.5);
+    [pts[1], pts[2]].forEach(([x, y]) => dot(ctx, x, y, 2.5, near ? C.ink : C.far));
+    return pts;
+  };
+  [1, 3].forEach(shapes);
+  const corners = [[BODY_BOX.forward[0], BODY_BOX.up[0]], [BODY_BOX.forward[1], BODY_BOX.up[0]], [BODY_BOX.forward[1], BODY_BOX.up[1]], [BODY_BOX.forward[0], BODY_BOX.up[1]]]
+    .map(([f, u]) => P(O.bodyToGround({ forward: f, left: O.BODY_W / 2, up: u }, pose)));
+  ctx.beginPath(); corners.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
+  ctx.globalAlpha = 0.85; ctx.fillStyle = C["accent-soft"]; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.stroke();
+  label(ctx, `body: box ${BODY_BOX.size}`, (corners[0][0] + corners[1][0]) / 2, corners[2][1] - 10, C.accent, "center", 10);
+  const front = shapes(0); shapes(2);
+  label(ctx, "upper leg: capsule ⌀30", front[2][0] + 20, (front[1][1] + front[2][1]) / 2 - 4, C.muted, "left", 9.5);
+  label(ctx, "lower leg: capsule ⌀20", front[2][0] + 22, (front[2][1] + front[3][1]) / 2 + 6, C.muted, "left", 9.5);
+  label(ctx, "foot: sphere ⌀39.8", front[3][0] + O.FOOT_RADIUS * s + 6, front[3][1], C.muted, "left", 9.5);
+}
+watch(modelCv, drawModel);
+function massRows(el, rows) {
+  const max = Math.max(...rows.map((r) => r[1]));
+  el.innerHTML = rows.map(([name, g]) => `<span>${name}</span><span class="bar"><i style="width:${(g / max) * 100}%"></i></span><span class="mono">${g} g</span>`).join("");
+}
+massRows($("#massBodies"), [["body", 871], ["4 shoulders", 371], ["4 upper legs", 498], ["4 lower legs", 393]]);
+massRows($("#massSources"), [["printed parts", 865], ["12 servos", 660], ["screws, horns, bearings", 244], ["electronics", 240], ["battery", 125]]);
+
+// ---------- simulator: one joint moving ----------
+// One joint alone (leg in the air, no gravity), with the model's numbers: inertia of the
+// femur joint including armature, the actuator's spring and damping, the torque limit,
+// joint damping and dry friction. Semi-implicit Euler, like MuJoCo, at 0.5 ms.
+const SERVO = { inertia: 0.0115, kp: 30, kv: 1.276, limit: 1.0, damping: 0.05, friction: 0.05 };
+function stepResponse(jumpDeg, seconds) {
+  const dt = 0.0005, target = jumpDeg / DEG, out = [];
+  let angle = 0, speed = 0;
+  for (let t = 0; t <= seconds + 1e-9; t += dt) {
+    out.push([t, angle * DEG]);
+    let torque = Math.max(-SERVO.limit, Math.min(SERVO.limit, SERVO.kp * (target - angle) - SERVO.kv * speed)) - SERVO.damping * speed;
+    if (Math.abs(speed) > 1e-4) torque -= SERVO.friction * Math.sign(speed);       // sliding: friction opposes the motion
+    else torque = Math.abs(torque) <= SERVO.friction ? 0 : torque - SERVO.friction * Math.sign(torque); // stuck until it is overcome
+    speed += (torque / SERVO.inertia) * dt; angle += speed * dt;
+  }
+  return out;
+}
+const stepCv = $("#stepCanvas"), stepIn = $("#stepSize");
+function drawStep() {
+  const jump = +stepIn.value; $("#oStepSize").textContent = `${jump}°`;
+  const T = 0.3, data = stepResponse(jump, T);
+  const { ctx, w, h } = surface(stepCv);
+  const pad = 40, X = (t) => pad + (t / T) * (w - pad - 10), Y = (a) => h - 24 - (a / (jump * 1.15)) * (h - 40);
+  for (let t = 0; t <= T + 1e-9; t += 0.05) { line(ctx, [[X(t), 10], [X(t), h - 24]], C.grid, 1); label(ctx, `${Math.round(t * 1000)} ms`, X(t), h - 10, C.muted, "center", 9); }
+  [0, jump].forEach((a) => label(ctx, `${a}°`, pad - 5, Y(a), C.muted, "right", 9));
+  line(ctx, [[pad, Y(jump)], [w - 10, Y(jump)]], C.muted, 1, [4, 4]);
+  // a real MG996R can't turn faster than about 60 deg in 0.14 s (6 V) to 0.17 s (4.8 V)
+  const fast = 60 / 0.14, slow = 60 / 0.17;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(jump / fast), Y(jump)); ctx.lineTo(X(jump / slow), Y(jump)); ctx.closePath();
+  ctx.fillStyle = C["swing-soft"]; ctx.fill();
+  line(ctx, [[X(0), Y(0)], [X(jump / fast), Y(jump)]], C.swing, 1.2, [3, 3]);
+  line(ctx, [[X(0), Y(0)], [X(jump / slow), Y(jump)]], C.swing, 1.2, [3, 3]);
+  label(ctx, "real MG996R, at best", X(jump / slow) + 6, Y(jump * 0.55), C.swing, "left", 9.5);
+  line(ctx, data.map(([t, a]) => [X(t), Y(a)]), C.accent, 2.4);
+  label(ctx, "simulated", X(T * 0.62), Y(jump) - 10, C.accent, "left", 9.5);
+  const t90 = (data.find(([, a]) => a >= 0.9 * jump) || [T])[0] * 1000;
+  $("#stepNote").textContent = `A ${jump}° jump in the target: the simulated servo gets 90% of the way in ${Math.round(t90)} ms` +
+    (jump > 1.9 ? `, at its full 1 N·m at first. ` : `, without reaching its torque limit. `) +
+    `A real MG996R turns at most about ${Math.round(slow)}–${Math.round(fast)}°/s, so it needs at least ${Math.round((0.9 * jump / fast) * 1000)}–${Math.round((0.9 * jump / slow) * 1000)} ms. One joint alone, leg in the air, no gravity.`;
+}
+watch(stepCv, drawStep);
+stepIn.addEventListener("input", drawStep);
+
+// ---------- simulator: the recorded walks ----------
+const SIMREC = {"1":{"rate":1.0,"rows":[{"ph":0.02,"f":[0.0,0.0,8.56,8.92],"mu":[null,null,0.452,0.305],"v":[220,176,3,23],"tg":-61.89,"q":-60.13,"tq":-0.213,"p":3.52,"r":-2.04,"h":164.3,"x":0.7,"full":3},{"ph":0.04,"f":[4.62,0.0,8.53,8.66],"mu":[0.724,null,0.256,0.232],"v":[114,102,9,23],"tg":-62.52,"q":-60.82,"tq":-0.197,"p":3.13,"r":-1.54,"h":164.5,"x":2.5,"full":3},{"ph":0.06,"f":[4.46,0.0,7.7,8.61],"mu":[0.386,null,0.3,0.167],"v":[18,50,18,22],"tg":-63.14,"q":-61.51,"tq":-0.184,"p":2.66,"r":-1.09,"h":164.6,"x":5.3,"full":2},{"ph":0.08,"f":[6.25,0.0,5.36,8.83],"mu":[0.259,null,0.337,0.149],"v":[23,50,24,24],"tg":-63.76,"q":-62.27,"tq":0.017,"p":2.09,"r":-0.63,"h":164.6,"x":9.0,"full":1},{"ph":0.1,"f":[8.24,0.0,2.74,9.28],"mu":[0.285,null,0.54,0.133],"v":[34,58,28,25],"tg":-64.38,"q":-63.15,"tq":0.258,"p":1.43,"r":-0.14,"h":164.4,"x":13.4,"full":1},{"ph":0.12,"f":[4.14,11.22,2.35,6.57],"mu":[0.446,0.659,0.442,0.254],"v":[33,43,25,24],"tg":-64.99,"q":-64.03,"tq":0.307,"p":0.83,"r":0.27,"h":164.3,"x":17.7,"full":1},{"ph":0.14,"f":[4.12,7.89,3.4,4.95],"mu":[0.426,0.677,0.165,0.418],"v":[26,31,19,17],"tg":-65.59,"q":-64.77,"tq":0.259,"p":0.56,"r":0.29,"h":164.7,"x":21.1,"full":0},{"ph":0.16,"f":[4.67,6.11,4.68,3.97],"mu":[0.41,0.697,0.04,0.508],"v":[22,28,15,12],"tg":-66.2,"q":-65.43,"tq":0.235,"p":0.45,"r":0.15,"h":165.2,"x":23.9,"full":0},{"ph":0.18,"f":[4.55,5.69,5.97,3.76],"mu":[0.375,0.621,0.037,0.516],"v":[18,27,12,8],"tg":-66.79,"q":-66.04,"tq":0.183,"p":0.39,"r":0.02,"h":165.4,"x":26.2,"full":0},{"ph":0.2,"f":[4.18,5.85,6.62,3.83],"mu":[0.334,0.544,0.052,0.492],"v":[16,24,10,6],"tg":-67.38,"q":-66.6,"tq":0.127,"p":0.36,"r":-0.06,"h":165.4,"x":28.1,"full":0},{"ph":0.22,"f":[3.62,6.19,7.13,3.87],"mu":[0.287,0.478,0.057,0.47],"v":[13,21,9,5],"tg":-67.96,"q":-67.13,"tq":0.068,"p":0.35,"r":-0.09,"h":165.4,"x":29.9,"full":0},{"ph":0.24,"f":[3.07,6.5,7.57,3.78],"mu":[0.245,0.429,0.06,0.463],"v":[12,20,9,5],"tg":-68.54,"q":-67.63,"tq":0.016,"p":0.36,"r":-0.11,"h":165.4,"x":31.7,"full":0},{"ph":0.26,"f":[0.0,7.8,9.18,3.18],"mu":[null,0.48,0.073,0.956],"v":[17,25,13,12],"tg":-70.74,"q":-68.46,"tq":-0.29,"p":0.4,"r":-0.1,"h":165.3,"x":33.6,"full":0},{"ph":0.28,"f":[0.0,10.17,10.93,0.0],"mu":[null,0.352,0.14,null],"v":[120,20,8,136],"tg":-74.88,"q":-70.17,"tq":-0.343,"p":0.45,"r":-0.04,"h":165.0,"x":35.3,"full":0},{"ph":0.3,"f":[0.0,10.1,10.76,0.0],"mu":[null,0.274,0.127,null],"v":[102,14,4,137],"tg":-77.52,"q":-72.73,"tq":0.087,"p":0.56,"r":0.09,"h":164.6,"x":36.5,"full":1},{"ph":0.32,"f":[0.0,9.55,10.72,0.0],"mu":[null,0.206,0.126,null],"v":[37,9,1,12],"tg":-77.77,"q":-74.78,"tq":0.192,"p":0.76,"r":0.27,"h":164.3,"x":37.2,"full":1},{"ph":0.34,"f":[0.0,9.2,10.94,0.0],"mu":[null,0.16,0.131,null],"v":[215,7,1,205],"tg":-75.68,"q":-75.42,"tq":0.106,"p":1.07,"r":0.51,"h":164.0,"x":37.6,"full":1},{"ph":0.36,"f":[0.0,9.07,11.08,0.0],"mu":[null,0.135,0.132,null],"v":[367,7,3,364],"tg":-71.73,"q":-74.57,"tq":0.129,"p":1.47,"r":0.84,"h":163.8,"x":37.8,"full":1},{"ph":0.38,"f":[0.0,9.13,11.2,0.0],"mu":[null,0.125,0.13,null],"v":[484,7,5,489],"tg":-66.55,"q":-72.2,"tq":0.064,"p":1.98,"r":1.26,"h":163.6,"x":37.8,"full":1},{"ph":0.4,"f":[0.0,9.36,11.39,0.0],"mu":[null,0.128,0.131,null],"v":[563,9,8,575],"tg":-60.53,"q":-68.42,"tq":-0.101,"p":2.59,"r":1.8,"h":163.3,"x":37.6,"full":1},{"ph":0.42,"f":[0.0,9.66,11.6,0.0],"mu":[null,0.137,0.134,null],"v":[602,11,10,624],"tg":-54.03,"q":-63.48,"tq":-0.323,"p":3.32,"r":2.46,"h":163.1,"x":37.2,"full":1},{"ph":0.44,"f":[0.0,10.04,11.81,0.0],"mu":[null,0.155,0.143,null],"v":[596,13,13,628],"tg":-47.89,"q":-57.77,"tq":-0.608,"p":4.18,"r":3.25,"h":162.8,"x":36.5,"full":1},{"ph":0.46,"f":[0.0,8.43,5.66,13.44],"mu":[null,0.709,0.747,0.918],"v":[478,135,42,263],"tg":-43.6,"q":-52.13,"tq":-0.818,"p":4.67,"r":3.63,"h":163.0,"x":35.2,"full":2},{"ph":0.48,"f":[0.0,9.68,7.02,9.45],"mu":[null,0.708,0.464,0.65],"v":[380,287,24,65],"tg":-42.34,"q":-47.92,"tq":-0.74,"p":4.24,"r":3.21,"h":163.6,"x":33.7,"full":3},{"ph":0.5,"f":[0.0,0.0,9.17,8.79],"mu":[null,null,0.326,0.388],"v":[258,291,20,7],"tg":-44.76,"q":-45.72,"tq":-0.952,"p":3.9,"r":2.6,"h":164.0,"x":33.1,"full":3},{"ph":0.52,"f":[0.0,6.62,9.09,8.79],"mu":[null,0.718,0.253,0.24],"v":[178,247,23,1],"tg":-45.47,"q":-45.28,"tq":-0.255,"p":3.53,"r":2.04,"h":164.2,"x":33.9,"full":3},{"ph":0.54,"f":[0.0,4.62,8.66,8.55],"mu":[null,0.719,0.224,0.252],"v":[101,109,22,10],"tg":-46.16,"q":-45.44,"tq":-0.14,"p":3.15,"r":1.54,"h":164.5,"x":35.7,"full":3},{"ph":0.56,"f":[0.0,4.52,8.6,7.68],"mu":[null,0.383,0.163,0.287],"v":[50,18,22,18],"tg":-46.86,"q":-45.85,"tq":-0.087,"p":2.68,"r":1.09,"h":164.6,"x":38.6,"full":2},{"ph":0.58,"f":[0.0,6.24,8.82,5.39],"mu":[null,0.255,0.147,0.327],"v":[50,23,24,25],"tg":-47.55,"q":-46.4,"tq":-0.058,"p":2.11,"r":0.63,"h":164.5,"x":42.3,"full":1},{"ph":0.6,"f":[0.0,8.24,9.29,2.72],"mu":[null,0.281,0.13,0.536],"v":[58,33,25,29],"tg":-48.23,"q":-47.01,"tq":-0.049,"p":1.43,"r":0.12,"h":164.3,"x":46.7,"full":1},{"ph":0.62,"f":[11.31,4.07,6.55,2.35],"mu":[0.657,0.443,0.253,0.445],"v":[42,33,24,26],"tg":-48.91,"q":-47.82,"tq":0.428,"p":0.83,"r":-0.29,"h":164.2,"x":51.1,"full":1},{"ph":0.64,"f":[7.91,4.08,4.97,3.41],"mu":[0.677,0.422,0.422,0.175],"v":[32,26,17,19],"tg":-49.58,"q":-48.84,"tq":0.573,"p":0.57,"r":-0.3,"h":164.7,"x":54.5,"full":0},{"ph":0.66,"f":[6.11,4.65,3.97,4.68],"mu":[0.698,0.406,0.515,0.049],"v":[29,22,12,15],"tg":-50.26,"q":-49.7,"tq":0.503,"p":0.45,"r":-0.16,"h":165.2,"x":57.3,"full":0},{"ph":0.68,"f":[5.67,4.54,3.75,5.97],"mu":[0.623,0.373,0.523,0.033],"v":[27,18,8,12],"tg":-50.92,"q":-50.42,"tq":0.405,"p":0.39,"r":-0.03,"h":165.4,"x":59.5,"full":0},{"ph":0.7,"f":[5.85,4.18,3.82,6.62],"mu":[0.544,0.332,0.498,0.048],"v":[24,15,6,10],"tg":-51.59,"q":-51.06,"tq":0.334,"p":0.36,"r":0.05,"h":165.4,"x":61.5,"full":0},{"ph":0.72,"f":[6.19,3.62,3.86,7.13],"mu":[0.479,0.286,0.476,0.053],"v":[21,13,5,10],"tg":-52.25,"q":-51.67,"tq":0.289,"p":0.35,"r":0.09,"h":165.4,"x":63.3,"full":0},{"ph":0.74,"f":[6.51,3.06,3.78,7.56],"mu":[0.429,0.243,0.467,0.056],"v":[20,12,5,9],"tg":-52.91,"q":-52.28,"tq":0.259,"p":0.36,"r":0.11,"h":165.4,"x":65.1,"full":0},{"ph":0.76,"f":[7.8,0.0,3.22,9.14],"mu":[0.478,null,0.937,0.071],"v":[25,16,13,13],"tg":-53.56,"q":-52.97,"tq":0.413,"p":0.4,"r":0.1,"h":165.3,"x":66.9,"full":0},{"ph":0.78,"f":[10.18,0.0,0.0,10.9],"mu":[0.351,null,null,0.139],"v":[20,120,137,8],"tg":-54.22,"q":-53.69,"tq":0.408,"p":0.44,"r":0.04,"h":165.0,"x":68.6,"full":0},{"ph":0.8,"f":[10.1,0.0,0.0,10.76],"mu":[0.273,null,null,0.127],"v":[14,102,138,4],"tg":-54.87,"q":-54.32,"tq":0.299,"p":0.55,"r":-0.09,"h":164.6,"x":69.8,"full":1},{"ph":0.82,"f":[9.55,0.0,0.0,10.72],"mu":[0.205,null,null,0.126],"v":[9,37,12,1],"tg":-55.52,"q":-54.86,"tq":0.151,"p":0.76,"r":-0.27,"h":164.3,"x":70.6,"full":1},{"ph":0.84,"f":[9.2,0.0,0.0,10.94],"mu":[0.159,null,null,0.131],"v":[7,215,205,1],"tg":-56.16,"q":-55.34,"tq":0.047,"p":1.06,"r":-0.51,"h":164.0,"x":71.0,"full":1},{"ph":0.86,"f":[9.07,0.0,0.0,11.08],"mu":[0.135,null,null,0.133],"v":[7,367,364,3],"tg":-56.81,"q":-55.84,"tq":0.001,"p":1.47,"r":-0.84,"h":163.8,"x":71.2,"full":1},{"ph":0.88,"f":[9.14,0.0,0.0,11.2],"mu":[0.126,null,null,0.131],"v":[7,484,489,5],"tg":-57.45,"q":-56.38,"tq":-0.013,"p":1.97,"r":-1.27,"h":163.6,"x":71.3,"full":1},{"ph":0.9,"f":[9.36,0.0,0.0,11.38],"mu":[0.128,null,null,0.131],"v":[9,563,575,8],"tg":-58.09,"q":-56.96,"tq":-0.009,"p":2.58,"r":-1.81,"h":163.3,"x":71.2,"full":1},{"ph":0.92,"f":[9.67,0.0,0.0,11.59],"mu":[0.137,null,null,0.135],"v":[11,603,624,10],"tg":-58.73,"q":-57.57,"tq":0.003,"p":3.31,"r":-2.48,"h":163.1,"x":70.8,"full":1},{"ph":0.94,"f":[10.05,0.0,0.0,11.81],"mu":[0.156,null,null,0.143],"v":[13,596,628,13],"tg":-59.37,"q":-58.2,"tq":0.028,"p":4.18,"r":-3.27,"h":162.8,"x":70.2,"full":1},{"ph":0.96,"f":[8.56,0.0,13.39,5.64],"mu":[0.707,null,0.942,0.747],"v":[135,477,257,43],"tg":-60.0,"q":-58.48,"tq":-0.838,"p":4.67,"r":-3.66,"h":163.0,"x":68.9,"full":2},{"ph":0.98,"f":[9.75,0.0,9.42,8.08],"mu":[0.709,null,0.644,0.463],"v":[291,377,61,53],"tg":-60.64,"q":-58.79,"tq":-0.746,"p":4.23,"r":-3.23,"h":163.6,"x":67.4,"full":3},{"ph":0.0,"f":[0.0,0.0,8.72,9.49],"mu":[null,null,0.397,0.346],"v":[292,253,7,19],"tg":-61.27,"q":-59.39,"tq":-0.367,"p":3.87,"r":-2.61,"h":164.0,"x":66.8,"full":3},{"ph":0.02,"f":[6.05,0.0,8.83,9.04],"mu":[0.719,null,0.249,0.262],"v":[215,170,3,22],"tg":-61.89,"q":-60.12,"tq":-0.219,"p":3.51,"r":-2.05,"h":164.3,"x":67.5,"full":3},{"ph":0.04,"f":[4.57,0.0,8.6,8.53],"mu":[0.726,null,0.254,0.24],"v":[104,100,10,22],"tg":-62.52,"q":-60.84,"tq":-0.218,"p":3.1,"r":-1.57,"h":164.6,"x":69.3,"full":3},{"ph":0.06,"f":[4.5,0.0,7.73,8.54],"mu":[0.392,null,0.289,0.177],"v":[21,49,18,22],"tg":-63.14,"q":-61.5,"tq":-0.179,"p":2.65,"r":-1.12,"h":164.7,"x":72.1,"full":2},{"ph":0.08,"f":[6.31,0.0,5.35,8.8],"mu":[0.264,null,0.325,0.157],"v":[23,50,25,24],"tg":-63.76,"q":-62.26,"tq":0.018,"p":2.08,"r":-0.66,"h":164.6,"x":75.9,"full":1},{"ph":0.1,"f":[8.31,0.0,2.69,9.28],"mu":[0.286,null,0.528,0.138],"v":[33,58,29,25],"tg":-64.38,"q":-63.15,"tq":0.259,"p":1.41,"r":-0.16,"h":164.4,"x":80.2,"full":1},{"ph":0.12,"f":[4.21,11.19,2.3,6.57],"mu":[0.439,0.658,0.431,0.259],"v":[33,43,26,24],"tg":-64.99,"q":-64.03,"tq":0.31,"p":0.81,"r":0.25,"h":164.3,"x":84.5,"full":1},{"ph":0.14,"f":[4.15,7.93,3.38,4.89],"mu":[0.421,0.673,0.156,0.414],"v":[26,31,19,17],"tg":-65.59,"q":-64.77,"tq":0.259,"p":0.54,"r":0.28,"h":164.8,"x":88.0,"full":0},{"ph":0.16,"f":[4.67,6.14,4.67,3.95],"mu":[0.408,0.688,0.042,0.502],"v":[21,28,15,12],"tg":-66.2,"q":-65.43,"tq":0.232,"p":0.43,"r":0.15,"h":165.2,"x":90.7,"full":0},{"ph":0.18,"f":[4.53,5.72,5.97,3.77],"mu":[0.372,0.614,0.041,0.51],"v":[18,26,12,8],"tg":-66.79,"q":-66.04,"tq":0.179,"p":0.38,"r":0.02,"h":165.4,"x":92.9,"full":0},{"ph":0.2,"f":[4.16,5.87,6.62,3.86],"mu":[0.331,0.538,0.055,0.485],"v":[15,23,10,6],"tg":-67.38,"q":-66.59,"tq":0.121,"p":0.35,"r":-0.05,"h":165.5,"x":94.9,"full":0},{"ph":0.22,"f":[3.6,6.19,7.14,3.89],"mu":[0.284,0.472,0.06,0.465],"v":[13,21,9,5],"tg":-67.96,"q":-67.12,"tq":0.062,"p":0.35,"r":-0.09,"h":165.4,"x":96.7,"full":0},{"ph":0.24,"f":[3.06,6.49,7.58,3.8],"mu":[0.242,0.424,0.062,0.459],"v":[12,19,9,5],"tg":-68.54,"q":-67.62,"tq":0.011,"p":0.35,"r":-0.11,"h":165.4,"x":98.4,"full":0},{"ph":0.26,"f":[0.0,7.8,9.18,3.19],"mu":[null,0.476,0.076,0.95],"v":[17,24,13,12],"tg":-70.74,"q":-68.46,"tq":-0.292,"p":0.4,"r":-0.09,"h":165.3,"x":100.3,"full":0},{"ph":0.28,"f":[0.0,10.17,10.93,0.0],"mu":[null,0.351,0.14,null],"v":[121,20,8,136],"tg":-74.88,"q":-70.16,"tq":-0.343,"p":0.44,"r":-0.04,"h":165.0,"x":102.0,"full":0},{"ph":0.3,"f":[0.0,10.09,10.76,0.0],"mu":[null,0.273,0.126,null],"v":[102,14,4,137],"tg":-77.52,"q":-72.73,"tq":0.087,"p":0.56,"r":0.1,"h":164.6,"x":103.2,"full":1},{"ph":0.32,"f":[0.0,9.55,10.72,0.0],"mu":[null,0.205,0.126,null],"v":[37,9,1,13],"tg":-77.77,"q":-74.78,"tq":0.192,"p":0.76,"r":0.27,"h":164.3,"x":103.9,"full":1},{"ph":0.34,"f":[0.0,9.2,10.95,0.0],"mu":[null,0.16,0.13,null],"v":[215,7,1,205],"tg":-75.68,"q":-75.42,"tq":0.106,"p":1.06,"r":0.51,"h":164.0,"x":104.3,"full":1},{"ph":0.36,"f":[0.0,9.07,11.08,0.0],"mu":[null,0.135,0.132,null],"v":[367,7,3,365],"tg":-71.73,"q":-74.57,"tq":0.129,"p":1.47,"r":0.84,"h":163.8,"x":104.5,"full":1},{"ph":0.38,"f":[0.0,9.14,11.2,0.0],"mu":[null,0.125,0.13,null],"v":[484,7,5,489],"tg":-66.55,"q":-72.2,"tq":0.064,"p":1.98,"r":1.27,"h":163.6,"x":104.5,"full":1},{"ph":0.4,"f":[0.0,9.36,11.39,0.0],"mu":[null,0.127,0.131,null],"v":[563,9,8,575],"tg":-60.53,"q":-68.42,"tq":-0.101,"p":2.59,"r":1.81,"h":163.3,"x":104.4,"full":1},{"ph":0.42,"f":[0.0,9.66,11.6,0.0],"mu":[null,0.137,0.134,null],"v":[602,11,10,624],"tg":-54.03,"q":-63.48,"tq":-0.323,"p":3.32,"r":2.47,"h":163.1,"x":104.0,"full":1},{"ph":0.44,"f":[0.0,10.04,11.81,0.0],"mu":[null,0.155,0.143,null],"v":[596,13,13,628],"tg":-47.89,"q":-57.77,"tq":-0.608,"p":4.18,"r":3.26,"h":162.8,"x":103.2,"full":1},{"ph":0.46,"f":[0.0,8.44,5.66,13.45],"mu":[null,0.709,0.747,0.918],"v":[478,136,43,262],"tg":-43.6,"q":-52.13,"tq":-0.818,"p":4.67,"r":3.64,"h":163.0,"x":101.9,"full":2},{"ph":0.48,"f":[0.0,9.68,7.01,9.44],"mu":[null,0.708,0.465,0.65],"v":[380,288,24,65],"tg":-42.34,"q":-47.92,"tq":-0.74,"p":4.25,"r":3.22,"h":163.6,"x":100.4,"full":3},{"ph":0.5,"f":[0.0,0.0,9.16,8.8],"mu":[null,null,0.326,0.386],"v":[259,286,20,8],"tg":-44.76,"q":-45.73,"tq":-0.951,"p":3.89,"r":2.61,"h":164.0,"x":99.9,"full":3},{"ph":0.52,"f":[0.0,6.11,9.08,8.82],"mu":[null,0.715,0.245,0.243],"v":[173,215,23,3],"tg":-45.47,"q":-45.28,"tq":-0.255,"p":3.55,"r":2.05,"h":164.3,"x":100.6,"full":3},{"ph":0.54,"f":[0.0,4.14,8.62,8.56],"mu":[null,0.719,0.227,0.262],"v":[98,91,22,11],"tg":-46.16,"q":-45.44,"tq":-0.144,"p":3.16,"r":1.55,"h":164.5,"x":102.4,"full":3},{"ph":0.56,"f":[0.0,4.6,8.6,7.67],"mu":[null,0.383,0.164,0.29],"v":[50,18,22,18],"tg":-46.86,"q":-45.86,"tq":-0.087,"p":2.68,"r":1.11,"h":164.6,"x":105.3,"full":2},{"ph":0.58,"f":[0.0,6.27,8.82,5.39],"mu":[null,0.261,0.148,0.33],"v":[50,23,24,25],"tg":-47.55,"q":-46.4,"tq":-0.059,"p":2.11,"r":0.64,"h":164.5,"x":109.0,"full":1},{"ph":0.6,"f":[0.0,8.23,9.29,2.73],"mu":[null,0.285,0.132,0.54],"v":[58,34,25,29],"tg":-48.23,"q":-47.01,"tq":-0.05,"p":1.44,"r":0.14,"h":164.3,"x":113.4,"full":1},{"ph":0.62,"f":[11.26,4.1,6.57,2.34],"mu":[0.657,0.447,0.253,0.454],"v":[43,33,24,25],"tg":-48.91,"q":-47.81,"tq":0.421,"p":0.83,"r":-0.27,"h":164.2,"x":117.8,"full":1},{"ph":0.64,"f":[7.9,4.09,4.98,3.39],"mu":[0.676,0.426,0.419,0.178],"v":[32,26,17,19],"tg":-49.58,"q":-48.83,"tq":0.569,"p":0.57,"r":-0.3,"h":164.7,"x":121.2,"full":0},{"ph":0.66,"f":[6.1,4.66,3.99,4.66],"mu":[0.696,0.411,0.511,0.049],"v":[29,22,12,15],"tg":-50.26,"q":-49.7,"tq":0.501,"p":0.46,"r":-0.16,"h":165.2,"x":124.0,"full":0},{"ph":0.68,"f":[5.68,4.55,3.77,5.95],"mu":[0.621,0.377,0.52,0.031],"v":[27,18,8,12],"tg":-50.92,"q":-50.42,"tq":0.403,"p":0.4,"r":-0.03,"h":165.4,"x":126.2,"full":0},{"ph":0.7,"f":[5.86,4.18,3.83,6.61],"mu":[0.543,0.336,0.495,0.047],"v":[24,16,6,10],"tg":-51.59,"q":-51.06,"tq":0.332,"p":0.36,"r":0.05,"h":165.4,"x":128.2,"full":0},{"ph":0.72,"f":[6.19,3.62,3.87,7.12],"mu":[0.478,0.289,0.473,0.053],"v":[21,14,5,10],"tg":-52.25,"q":-51.67,"tq":0.288,"p":0.35,"r":0.09,"h":165.4,"x":130.0,"full":0},{"ph":0.74,"f":[6.51,3.07,3.78,7.55],"mu":[0.429,0.247,0.465,0.056],"v":[20,12,5,9],"tg":-52.91,"q":-52.28,"tq":0.258,"p":0.36,"r":0.11,"h":165.4,"x":131.8,"full":0},{"ph":0.76,"f":[7.8,0.0,3.22,9.14],"mu":[0.478,null,0.936,0.071],"v":[25,16,13,13],"tg":-53.56,"q":-52.97,"tq":0.412,"p":0.4,"r":0.1,"h":165.3,"x":133.6,"full":0},{"ph":0.78,"f":[10.18,0.0,0.0,10.91],"mu":[0.351,null,null,0.139],"v":[20,120,137,8],"tg":-54.22,"q":-53.69,"tq":0.408,"p":0.44,"r":0.04,"h":165.0,"x":135.4,"full":0},{"ph":0.8,"f":[10.1,0.0,0.0,10.76],"mu":[0.273,null,null,0.127],"v":[14,102,137,4],"tg":-54.87,"q":-54.32,"tq":0.299,"p":0.55,"r":-0.09,"h":164.6,"x":136.5,"full":1},{"ph":0.82,"f":[9.55,0.0,0.0,10.72],"mu":[0.205,null,null,0.126],"v":[9,37,13,1],"tg":-55.52,"q":-54.85,"tq":0.151,"p":0.76,"r":-0.27,"h":164.3,"x":137.3,"full":1},{"ph":0.84,"f":[9.2,0.0,0.0,10.94],"mu":[0.159,null,null,0.131],"v":[7,215,205,1],"tg":-56.16,"q":-55.34,"tq":0.048,"p":1.06,"r":-0.51,"h":164.0,"x":137.7,"full":1},{"ph":0.86,"f":[9.07,0.0,0.0,11.08],"mu":[0.135,null,null,0.133],"v":[7,367,364,3],"tg":-56.81,"q":-55.84,"tq":0.001,"p":1.47,"r":-0.84,"h":163.8,"x":137.9,"full":1},{"ph":0.88,"f":[9.14,0.0,0.0,11.2],"mu":[0.126,null,null,0.131],"v":[7,484,489,5],"tg":-57.45,"q":-56.38,"tq":-0.013,"p":1.97,"r":-1.27,"h":163.6,"x":138.0,"full":1},{"ph":0.9,"f":[9.36,0.0,0.0,11.38],"mu":[0.128,null,null,0.131],"v":[9,563,575,8],"tg":-58.09,"q":-56.96,"tq":-0.009,"p":2.58,"r":-1.81,"h":163.3,"x":137.9,"full":1},{"ph":0.92,"f":[9.67,0.0,0.0,11.59],"mu":[0.137,null,null,0.135],"v":[11,603,624,10],"tg":-58.73,"q":-57.57,"tq":0.002,"p":3.31,"r":-2.47,"h":163.1,"x":137.5,"full":1},{"ph":0.94,"f":[10.05,0.0,0.0,11.81],"mu":[0.156,null,null,0.143],"v":[13,596,628,13],"tg":-59.37,"q":-58.2,"tq":0.028,"p":4.17,"r":-3.27,"h":162.8,"x":136.9,"full":1},{"ph":0.96,"f":[8.56,0.0,13.39,5.64],"mu":[0.707,null,0.943,0.747],"v":[134,477,257,43],"tg":-60.0,"q":-58.48,"tq":-0.838,"p":4.67,"r":-3.66,"h":163.0,"x":135.6,"full":2},{"ph":0.98,"f":[10.18,0.0,10.17,0.0],"mu":[0.718,null,0.69,null],"v":[289,379,61,25],"tg":-60.64,"q":-58.79,"tq":-0.749,"p":4.23,"r":-3.23,"h":163.6,"x":134.1,"full":3},{"ph":0.0,"f":[8.66,0.0,8.93,10.02],"mu":[0.719,null,0.203,0.295],"v":[375,261,2,19],"tg":-61.27,"q":-59.43,"tq":-0.123,"p":3.86,"r":-2.61,"h":164.0,"x":133.5,"full":3}]},"2":{"rate":2.0,"rows":[{"ph":0.04,"f":[0.0,0.0,11.38,0.0],"mu":[null,null,0.694,null],"v":[344,554,137,122],"tg":-62.52,"q":-59.69,"tq":-0.556,"p":2.44,"r":-1.91,"h":164.1,"x":0.9,"full":2},{"ph":0.08,"f":[12.07,0.0,5.58,8.43],"mu":[0.709,null,1.0,0.554],"v":[395,463,76,80],"tg":-63.76,"q":-60.73,"tq":-0.577,"p":1.15,"r":-0.66,"h":164.7,"x":1.7,"full":3},{"ph":0.12,"f":[0.0,15.39,4.07,5.51],"mu":[null,0.563,0.715,0.715],"v":[250,301,60,32],"tg":-64.99,"q":-61.96,"tq":-0.535,"p":0.24,"r":0.39,"h":164.6,"x":3.4,"full":2},{"ph":0.16,"f":[0.0,9.56,5.21,5.44],"mu":[null,0.519,0.694,0.73],"v":[180,57,53,52],"tg":-66.2,"q":-63.23,"tq":-0.285,"p":0.04,"r":0.51,"h":164.8,"x":5.0,"full":1},{"ph":0.2,"f":[3.7,5.15,6.61,6.21],"mu":[0.947,0.649,0.547,0.753],"v":[137,25,22,52],"tg":-67.38,"q":-64.48,"tq":-0.263,"p":0.13,"r":0.4,"h":165.0,"x":6.5,"full":1},{"ph":0.24,"f":[3.08,4.75,7.92,5.93],"mu":[0.932,0.579,0.359,0.779],"v":[107,21,17,60],"tg":-68.54,"q":-65.75,"tq":-0.194,"p":0.22,"r":0.26,"h":165.2,"x":8.3,"full":0},{"ph":0.28,"f":[0.0,9.4,11.61,0.0],"mu":[null,0.21,0.146,null],"v":[189,18,11,160],"tg":-74.88,"q":-67.75,"tq":-1.0,"p":0.31,"r":0.18,"h":164.9,"x":10.2,"full":2},{"ph":0.32,"f":[0.0,9.81,11.65,0.0],"mu":[null,0.14,0.093,null],"v":[141,14,7,152],"tg":-77.77,"q":-71.04,"tq":0.001,"p":0.5,"r":0.27,"h":164.3,"x":11.9,"full":1},{"ph":0.36,"f":[0.0,8.95,10.65,0.0],"mu":[null,0.103,0.032,null],"v":[257,8,7,236],"tg":-71.73,"q":-73.06,"tq":1.0,"p":0.81,"r":0.46,"h":163.8,"x":13.3,"full":3},{"ph":0.4,"f":[0.0,8.75,10.74,0.0],"mu":[null,0.124,0.053,null],"v":[468,8,9,454],"tg":-60.53,"q":-72.77,"tq":1.0,"p":1.25,"r":0.78,"h":163.5,"x":14.7,"full":3},{"ph":0.44,"f":[0.0,8.81,10.72,0.0],"mu":[null,0.123,0.06,null],"v":[500,8,11,486],"tg":-47.89,"q":-70.42,"tq":1.0,"p":1.81,"r":1.24,"h":163.3,"x":16.1,"full":3},{"ph":0.48,"f":[0.0,9.08,10.38,0.0],"mu":[null,0.104,0.066,null],"v":[565,10,13,550],"tg":-42.34,"q":-66.19,"tq":1.0,"p":2.47,"r":1.84,"h":163.1,"x":17.4,"full":5},{"ph":0.52,"f":[0.0,8.5,4.54,18.42],"mu":[null,0.735,0.841,0.726],"v":[596,127,55,243],"tg":-45.47,"q":-60.27,"tq":1.0,"p":2.72,"r":2.09,"h":163.6,"x":18.5,"full":5},{"ph":0.56,"f":[0.0,0.0,6.73,5.25],"mu":[null,null,1.0,0.961],"v":[508,406,160,87],"tg":-46.86,"q":-54.57,"tq":-0.959,"p":1.54,"r":1.09,"h":164.5,"x":19.4,"full":2},{"ph":0.6,"f":[0.0,12.45,10.3,3.53],"mu":[null,0.708,0.376,1.0],"v":[427,424,31,78],"tg":-48.23,"q":-51.16,"tq":-1.0,"p":0.34,"r":-0.2,"h":164.6,"x":20.9,"full":2},{"ph":0.64,"f":[10.02,5.08,5.22,6.94],"mu":[0.791,0.966,0.725,0.861],"v":[102,149,56,165],"tg":-49.58,"q":-50.48,"tq":0.577,"p":-0.07,"r":-0.48,"h":164.7,"x":22.6,"full":1},{"ph":0.68,"f":[7.24,0.0,5.98,6.18],"mu":[0.544,null,0.757,0.446],"v":[33,195,74,32],"tg":-50.92,"q":-50.93,"tq":0.458,"p":0.03,"r":-0.34,"h":165.1,"x":23.8,"full":1},{"ph":0.72,"f":[5.9,0.0,5.62,7.32],"mu":[0.418,null,0.769,0.25],"v":[22,155,64,14],"tg":-52.25,"q":-51.54,"tq":0.238,"p":0.14,"r":-0.19,"h":165.3,"x":25.0,"full":0},{"ph":0.76,"f":[4.38,3.81,5.82,9.04],"mu":[0.7,1.0,0.871,0.291],"v":[22,185,126,12],"tg":-53.56,"q":-52.33,"tq":0.188,"p":0.22,"r":-0.07,"h":165.4,"x":26.7,"full":0},{"ph":0.8,"f":[9.62,0.0,0.0,12.1],"mu":[0.205,null,null,0.12],"v":[17,169,138,8],"tg":-54.87,"q":-53.29,"tq":0.136,"p":0.35,"r":-0.09,"h":165.0,"x":28.5,"full":3},{"ph":0.84,"f":[9.47,0.0,0.0,11.13],"mu":[0.108,null,null,0.061],"v":[11,82,62,6],"tg":-56.16,"q":-54.29,"tq":0.007,"p":0.58,"r":-0.25,"h":164.4,"x":30.0,"full":1},{"ph":0.88,"f":[8.96,0.0,0.0,10.63],"mu":[0.079,null,null,0.041],"v":[8,390,365,6],"tg":-57.45,"q":-55.31,"tq":-0.103,"p":0.94,"r":-0.5,"h":163.9,"x":31.4,"full":3},{"ph":0.92,"f":[8.85,0.0,0.0,10.66],"mu":[0.092,null,null,0.053],"v":[9,490,469,9],"tg":-58.73,"q":-56.41,"tq":-0.112,"p":1.44,"r":-0.88,"h":163.5,"x":32.7,"full":3},{"ph":0.96,"f":[8.94,0.0,0.0,10.63],"mu":[0.097,null,null,0.056],"v":[9,536,516,11],"tg":-60.0,"q":-57.59,"tq":-0.084,"p":2.05,"r":-1.39,"h":163.3,"x":34.1,"full":5},{"ph":0.0,"f":[9.26,0.0,0.0,10.48],"mu":[0.087,null,null,0.054],"v":[11,612,591,13],"tg":-61.27,"q":-58.82,"tq":-0.055,"p":2.76,"r":-2.04,"h":163.1,"x":35.5,"full":5},{"ph":0.04,"f":[0.0,0.0,11.35,0.0],"mu":[null,null,0.697,null],"v":[344,553,137,121],"tg":-62.52,"q":-59.68,"tq":-0.558,"p":2.42,"r":-1.84,"h":164.0,"x":36.3,"full":2},{"ph":0.08,"f":[12.04,0.0,5.55,8.58],"mu":[0.709,null,1.0,0.547],"v":[394,463,76,78],"tg":-63.76,"q":-60.72,"tq":-0.577,"p":1.14,"r":-0.58,"h":164.6,"x":37.2,"full":3},{"ph":0.12,"f":[0.0,16.33,4.1,5.38],"mu":[null,0.568,0.714,0.716],"v":[249,300,60,31],"tg":-64.99,"q":-61.96,"tq":-0.536,"p":0.23,"r":0.45,"h":164.5,"x":38.9,"full":2},{"ph":0.16,"f":[0.0,9.54,5.22,5.4],"mu":[null,0.522,0.692,0.732],"v":[180,56,53,52],"tg":-66.2,"q":-63.23,"tq":-0.284,"p":0.04,"r":0.55,"h":164.7,"x":40.5,"full":1},{"ph":0.2,"f":[3.63,5.1,6.65,6.16],"mu":[0.949,0.655,0.542,0.756],"v":[127,25,22,52],"tg":-67.38,"q":-64.5,"tq":-0.294,"p":0.14,"r":0.43,"h":165.0,"x":41.9,"full":1},{"ph":0.24,"f":[2.93,4.74,8.04,6.11],"mu":[0.953,0.565,0.346,0.772],"v":[91,20,17,74],"tg":-68.54,"q":-65.77,"tq":-0.245,"p":0.24,"r":0.28,"h":165.1,"x":43.6,"full":0},{"ph":0.28,"f":[0.0,9.16,11.38,0.0],"mu":[null,0.224,0.141,null],"v":[178,19,12,122],"tg":-74.88,"q":-67.72,"tq":-1.0,"p":0.34,"r":0.19,"h":164.9,"x":45.6,"full":2},{"ph":0.32,"f":[0.0,9.81,11.71,0.0],"mu":[null,0.159,0.096,null],"v":[138,15,8,138],"tg":-77.77,"q":-70.97,"tq":-0.037,"p":0.52,"r":0.26,"h":164.4,"x":47.4,"full":1},{"ph":0.36,"f":[0.0,8.98,10.61,0.0],"mu":[null,0.101,0.029,null],"v":[257,9,7,237],"tg":-71.73,"q":-73.0,"tq":1.0,"p":0.8,"r":0.46,"h":163.9,"x":48.9,"full":3},{"ph":0.4,"f":[0.0,8.81,10.73,0.0],"mu":[null,0.116,0.051,null],"v":[468,8,9,452],"tg":-60.53,"q":-72.72,"tq":1.0,"p":1.22,"r":0.76,"h":163.6,"x":50.3,"full":3},{"ph":0.44,"f":[0.0,8.83,10.7,0.0],"mu":[null,0.117,0.059,null],"v":[501,9,11,486],"tg":-47.89,"q":-70.37,"tq":1.0,"p":1.76,"r":1.21,"h":163.3,"x":51.8,"full":3},{"ph":0.48,"f":[0.0,9.09,10.27,0.0],"mu":[null,0.095,0.067,null],"v":[566,10,13,551],"tg":-42.34,"q":-66.14,"tq":1.0,"p":2.4,"r":1.8,"h":163.2,"x":53.2,"full":5},{"ph":0.52,"f":[0.0,8.91,4.57,20.47],"mu":[null,0.733,0.832,0.74],"v":[599,110,53,292],"tg":-45.47,"q":-60.22,"tq":1.0,"p":2.74,"r":2.15,"h":163.6,"x":54.4,"full":5},{"ph":0.56,"f":[0.0,13.69,6.96,9.07],"mu":[null,0.707,0.838,0.929],"v":[492,413,249,97],"tg":-46.86,"q":-54.54,"tq":-0.948,"p":1.55,"r":1.21,"h":164.5,"x":55.3,"full":1},{"ph":0.6,"f":[0.0,12.0,10.76,3.52],"mu":[null,0.707,0.361,1.0],"v":[412,376,31,68],"tg":-48.23,"q":-51.14,"tq":-1.0,"p":0.39,"r":-0.09,"h":164.6,"x":56.7,"full":2},{"ph":0.64,"f":[9.57,5.41,5.26,5.85],"mu":[0.772,0.957,0.724,0.855],"v":[95,185,64,107],"tg":-49.58,"q":-50.4,"tq":0.456,"p":-0.08,"r":-0.4,"h":164.7,"x":58.3,"full":1},{"ph":0.68,"f":[5.59,4.44,6.14,6.22],"mu":[0.738,1.0,0.754,0.614],"v":[30,200,98,25],"tg":-50.92,"q":-50.84,"tq":0.422,"p":-0.01,"r":-0.31,"h":165.1,"x":59.4,"full":0},{"ph":0.72,"f":[4.45,3.45,5.57,7.33],"mu":[0.689,1.0,0.776,0.421],"v":[22,114,48,15],"tg":-52.25,"q":-51.46,"tq":0.244,"p":0.12,"r":-0.2,"h":165.4,"x":60.7,"full":0},{"ph":0.76,"f":[6.72,3.64,0.0,9.79],"mu":[0.434,1.0,null,0.319],"v":[21,195,102,13],"tg":-53.56,"q":-52.28,"tq":0.187,"p":0.21,"r":-0.07,"h":165.4,"x":62.4,"full":0},{"ph":0.8,"f":[9.73,0.0,0.0,12.13],"mu":[0.205,null,null,0.126],"v":[16,167,143,9],"tg":-54.87,"q":-53.26,"tq":0.142,"p":0.35,"r":-0.11,"h":164.9,"x":64.2,"full":3},{"ph":0.84,"f":[9.49,0.0,0.0,11.13],"mu":[0.107,null,null,0.063],"v":[11,83,66,6],"tg":-56.16,"q":-54.28,"tq":0.007,"p":0.59,"r":-0.28,"h":164.3,"x":65.8,"full":1},{"ph":0.88,"f":[8.96,0.0,0.0,10.62],"mu":[0.079,null,null,0.042],"v":[8,391,371,7],"tg":-57.45,"q":-55.31,"tq":-0.102,"p":0.96,"r":-0.54,"h":163.9,"x":67.1,"full":3},{"ph":0.92,"f":[8.84,0.0,0.0,10.65],"mu":[0.093,null,null,0.053],"v":[9,490,473,9],"tg":-58.73,"q":-56.41,"tq":-0.11,"p":1.47,"r":-0.93,"h":163.6,"x":68.5,"full":3},{"ph":0.96,"f":[8.94,0.0,0.0,10.62],"mu":[0.097,null,null,0.057],"v":[10,536,519,11],"tg":-60.0,"q":-57.59,"tq":-0.081,"p":2.1,"r":-1.45,"h":163.3,"x":69.9,"full":5},{"ph":0.0,"f":[9.27,0.0,0.0,10.43],"mu":[0.087,null,null,0.055],"v":[11,613,594,13],"tg":-61.27,"q":-58.82,"tq":-0.052,"p":2.81,"r":-2.11,"h":163.1,"x":71.2,"full":5}]},"standing":[4.45,4.45,6.02,6.01]};
+const REC_NAMES = ["FL", "FR", "RL", "RR"];
+const recColor = (i) => [C.accent, C.swing, C.good, C.bad][i];
+let recKey = "1", recIdx = 0, recPlaying = !reduceMotion, recClock = 0;
+const recScrub = $("#recScrub"), loadCv = $("#loadCanvas"), servoRecCv = $("#servoRecCanvas"), frictionCv = $("#frictionCanvas"), muIn = $("#muIn");
+const rec = () => SIMREC[recKey];
+const planted = (row, leg) => (row.ph + O.LEG_PHASE_OFFSET[leg]) % 1 <= O.STANCE_FRACTION + 1e-9;
+$("#standLoads").textContent = REC_NAMES.map((n, i) => `${n} ${SIMREC.standing[i].toFixed(1)} N`).join(", ");
+$("#muLegend").innerHTML = REC_NAMES.map((n, i) => `<span><i class="swatch" style="background:${["var(--accent)", "var(--swing)", "var(--good)", "var(--bad)"][i]}"></i>${n}</span>`).join("");
+function recAxis(ctx, w, h, left, right, rows) {
+  const X = (i) => left + ((i + 0.5) / rows.length) * (right - left);
+  const perCycle = Math.round(1 / rec().rate / 0.02);
+  for (let c = 0; c <= 2; c++) {
+    const x = left + ((c * perCycle) / rows.length) * (right - left);
+    line(ctx, [[x, 6], [x, h - 18]], C.rule, 1, [2, 3]);
+    label(ctx, `${(c / rec().rate).toFixed(1)} s`, x, h - 7, C.muted, c === 0 ? "left" : c === 2 ? "right" : "center", 9);
+  }
+  return X;
+}
+function drawLoads() {
+  const { ctx, w, h } = surface(loadCv), rows = rec().rows;
+  const left = 34, right = w - 8, top = 18, rowH = (h - top - 22) / 4, bw = (right - left) / rows.length;
+  const X = recAxis(ctx, w, h, left, right, rows);
+  REC_NAMES.forEach((n, leg) => {
+    const base = top + (leg + 1) * rowH - 3;
+    label(ctx, n, 4, base - rowH / 2 + 2, C.ink, "left", 10.5);
+    rows.forEach((row, i) => {
+      if (planted(row, leg)) { ctx.fillStyle = C.grid; ctx.fillRect(X(i) - bw / 2, base - rowH + 5, bw + 0.5, rowH - 5); }
+      const f = Math.min(1, row.f[leg] / 16);
+      if (f > 0) { ctx.fillStyle = recColor(leg); ctx.fillRect(X(i) - bw * 0.35, base - f * (rowH - 6), bw * 0.7, f * (rowH - 6)); }
+    });
+  });
+  line(ctx, [[X(recIdx), 2], [X(recIdx), h - 18]], C.ink, 1.5);
+  label(ctx, "shaded: gait has it down · bars: load (16 N full)", left, 7, C.muted, "left", 9);
+}
+function drawServoRec() {
+  const { ctx, w, h } = surface(servoRecCv), rows = rec().rows;
+  const left = 40, right = w - 8, X = recAxis(ctx, w, h, left, right, rows);
+  const split = (h - 18) * 0.6;
+  const angles = rows.flatMap((r) => [r.tg, r.q]), lo = Math.min(...angles) - 2, hi = Math.max(...angles) + 2;
+  const YA = (a) => 10 + (1 - (a - lo) / (hi - lo)) * (split - 18);
+  [Math.ceil(lo / 10) * 10, Math.floor(hi / 10) * 10].forEach((a) => label(ctx, `${a}°`, left - 4, YA(a), C.muted, "right", 9));
+  line(ctx, rows.map((r, i) => [X(i), YA(r.tg)]), C.muted, 1.5, [4, 3]);
+  line(ctx, rows.map((r, i) => [X(i), YA(r.q)]), C.accent, 2.2);
+  label(ctx, "FL femur: target (dashed), actual", left + 4, 6, C.muted, "left", 9);
+  const YT = (t) => split + 8 + (1 - (t + 1.1) / 2.2) * (h - 18 - split - 10);
+  [-1, 1].forEach((t) => { line(ctx, [[left, YT(t)], [right, YT(t)]], C.rule, 1, [4, 3]); label(ctx, `${t > 0 ? "+" : "−"}1 N·m`, left - 4, YT(t), C.muted, "right", 9); });
+  line(ctx, [[left, YT(0)], [right, YT(0)]], C.grid, 1);
+  const bw = (right - left) / rows.length;
+  rows.forEach((r, i) => { ctx.fillStyle = Math.abs(r.tq) >= 0.99 ? C.bad : C.far; const y0 = YT(0), y1 = YT(r.tq); ctx.fillRect(X(i) - bw * 0.35, Math.min(y0, y1), bw * 0.7, Math.abs(y1 - y0)); });
+  line(ctx, [[X(recIdx), 2], [X(recIdx), h - 18]], C.ink, 1.5);
+}
+function drawFriction() {
+  const mu = +muIn.value; $("#oMu").textContent = mu.toFixed(2);
+  const { ctx, w, h } = surface(frictionCv), rows = rec().rows;
+  const left = 34, right = w - 8, X = recAxis(ctx, w, h, left, right, rows), Y = (v) => 8 + (1 - v / 1.05) * (h - 30);
+  [0, 0.5, 1].forEach((v) => { line(ctx, [[left, Y(v)], [right, Y(v)]], C.grid, 1); label(ctx, v.toFixed(1), left - 4, Y(v), C.muted, "right", 9); });
+  let loaded = 0, over = 0; const firstOver = {};
+  rows.forEach((r, i) => r.mu.forEach((m, leg) => {
+    if (m === null) return;
+    loaded++; const slides = m > mu; if (slides) { over++; if (!(leg in firstOver)) firstOver[leg] = i; }
+    dot(ctx, X(i) + (leg - 1.5) * 1.5, Y(m), slides ? 3.6 : 2.6, slides ? null : recColor(leg), slides ? recColor(leg) : null);
+  }));
+  line(ctx, [[left, Y(mu)], [right, Y(mu)]], C.ink, 1.6);
+  label(ctx, `floor μ ${mu.toFixed(2)}`, right, Y(mu) - 8, C.ink, "right", 10);
+  label(ctx, "sideways force ÷ load, per planted foot", left + 4, Y(1.05) + 2, C.muted, "left", 9);
+  const share = Math.round((over / loaded) * 100);
+  $("#muNote").textContent = over === 0 ? `With μ = ${mu.toFixed(2)} no planted foot would slide in this recording.`
+    : `With μ = ${mu.toFixed(2)}, ${share}% of planted-foot samples would slide (hollow dots). A ratio of 1.0 means the foot is already sliding on the default floor. Measured with μ = 1: on a slipperier floor the walk itself changes.`;
+}
+function recStats() {
+  const rows = rec().rows, cycles = 2, dist = rows[rows.length - 1].x / cycles;
+  const lag = Math.max(...rows.map((r) => Math.abs(r.tg - r.q)));
+  const full = rows.filter((r) => Math.abs(r.tq) >= 0.99).length / rows.length;
+  const total = rows.reduce((a, r) => a + r.f.reduce((s, f) => s + f, 0), 0) / rows.length;
+  const pitch = rows.map((r) => r.p);
+  $("#recNote").textContent = `${rec().rate} step${rec().rate > 1 ? "s" : ""} per second: the body went ${dist.toFixed(1)} mm per cycle (${Math.round((dist / 80) * 100)}% of the no-slip 80 mm). ` +
+    `The front-left femur fell up to ${lag.toFixed(1)}° behind and was at its torque limit ${Math.round(full * 100)}% of the time. ` +
+    `Pitch ${Math.min(...pitch).toFixed(1)}° to ${Math.max(...pitch).toFixed(1)}° (nose up +). The feet carried ${total.toFixed(1)} N on average; the robot weighs 20.9 N.`;
+}
+function updateRecReadout() {
+  const r = rec().rows[recIdx];
+  $("#oRecScrub").textContent = `${(recIdx * 0.02).toFixed(2)} s`;
+  $("#recReadout").innerHTML = `<span>phase <b>${r.ph.toFixed(2)}</b></span>` + REC_NAMES.map((n, i) => `<span>${n} <b>${r.f[i].toFixed(1)}</b> N</span>`).join("") +
+    `<span>pitch <b>${fx(r.p)}</b>°</span><span>height <b>${r.h.toFixed(0)}</b> mm</span><span>moved <b>${r.x.toFixed(0)}</b> mm</span>`;
+}
+function drawRec() { drawLoads(); drawServoRec(); updateRecReadout(); }
+function selectRec(key) {
+  recKey = key; recIdx = 0; recScrub.max = rec().rows.length - 1; recScrub.value = 0;
+  document.querySelectorAll("[data-rec]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.rec === key)));
+  recStats(); drawRec(); drawFriction();
+}
+document.querySelectorAll("[data-rec]").forEach((b) => b.addEventListener("click", () => selectRec(b.dataset.rec)));
+recScrub.addEventListener("input", () => { recIdx = +recScrub.value; recPlaying = false; $("#recPlay").textContent = "Play"; drawRec(); });
+$("#recPlay").addEventListener("click", () => { recPlaying = !recPlaying; $("#recPlay").textContent = recPlaying ? "Pause" : "Play"; });
+$("#recPlay").textContent = recPlaying ? "Pause" : "Play";
+muIn.addEventListener("input", drawFriction);
+watch(loadCv, drawLoads); watch(servoRecCv, drawServoRec); watch(frictionCv, drawFriction);
+selectRec("1");
+const recVisible = new Set();
+new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? recVisible.add(e.target) : recVisible.delete(e.target)))).observe(loadCv);
+// Called every animation frame: plays the recording back in real time while it is on screen.
+function simFrame(dt) {
+  if (!recPlaying || !recVisible.has(loadCv)) return;
+  recClock += dt;
+  if (recClock < 0.02) return;
+  recIdx = (recIdx + Math.floor(recClock / 0.02)) % rec().rows.length; recClock %= 0.02;
+  recScrub.value = recIdx; drawRec();
+}
+
+// ---------- top view of the hardware ----------
+const topCv = $("#topCanvas");
+let topHover = null, topHits = [];
+function drawTop() {
+  const { ctx, w, h } = surface(topCv);
+  const s = Math.min(w / 330, h / 370), cx = w / 2, cy = h / 2 + 6;
+  const P = (f, l) => [cx - l * s, cy - f * s];
+  const bl = O.BODY_L / 2 + 34, bw = O.BODY_W / 2 + 10;
+  ctx.beginPath(); [[bl, bw], [bl, -bw], [-bl, -bw], [-bl, bw]].forEach(([f, l], i) => { const [x, y] = P(f, l); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.closePath(); ctx.fillStyle = C["accent-soft"]; ctx.fill(); ctx.strokeStyle = C.accent; ctx.lineWidth = 1.5; ctx.stroke();
+  label(ctx, "FRONT", ...P(bl + 14, 0), C.accent, "center", 10);
+  label(ctx, "ESP32-S3 · PCA9685 · GY-87", ...P(0, 0), C.muted, "center", 9.5);
+  // dimension lines
+  const dimY = (f1, f2, l, txt) => { const a = P(f1, l), b = P(f2, l); line(ctx, [a, b], C.muted, 1); label(ctx, txt, a[0] + 6, (a[1] + b[1]) / 2, C.muted, "left", 9.5); };
+  dimY(O.BODY_L / 2, -O.BODY_L / 2, -(O.BODY_W / 2 + O.COXA + 34), "205.9");
+  { const a = P(-O.BODY_L / 2 - 24, O.BODY_W / 2), b = P(-O.BODY_L / 2 - 24, -O.BODY_W / 2); line(ctx, [a, b], C.muted, 1); label(ctx, "78", (a[0] + b[0]) / 2, a[1] + 11, C.muted, "center", 9.5); }
+  topHits = [];
+  O.LEGS.forEach((lg, i) => {
+    const hip = [lg.front * O.BODY_L / 2, lg.side * O.BODY_W / 2], plane = [lg.front * O.BODY_L / 2, lg.side * (O.BODY_W / 2 + O.COXA)];
+    line(ctx, [P(...hip), P(...plane)], C.ink, 5);
+    line(ctx, [P(...plane), P(plane[0] + O.FOOT_FORWARD, plane[1])], C.ink, 3);
+    label(ctx, lg.name, ...P(plane[0] + lg.front * 30, plane[1] + lg.side * 6), C.ink, "center", 11, "sans");
+    if (i === 0) label(ctx, "60.9", ...P(hip[0] - 12, (hip[1] + plane[1]) / 2), C.muted, "center", 9);
+    // joints: hip at the hip axis, femur and knee along the leg plane
+    const spots = [[hip[0], hip[1] + lg.side * 8], [plane[0] + 8 * lg.front, plane[1]], [plane[0] - 22 * lg.front, plane[1]]];
+    spots.forEach((sp, k) => {
+      const j = i * 3 + k, [x, y] = P(...sp), on = topHover === j;
+      dot(ctx, x, y, on ? 11 : 9, on ? C.accent : C.panel, C.ink);
+      label(ctx, String(O.CAL[j][0]), x, y + 0.5, on ? C.panel : C.ink, "center", 9.5);
+      topHits.push({ j, x, y });
+    });
+  });
+  label(ctx, "numbers: PCA9685 channel", 8, h - 10, C.muted, "left", 9.5);
+}
+watch(topCv, drawTop);
+function topPick(e) {
+  const r = topCv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const hit = topHits.find((q) => Math.hypot(q.x - x, q.y - y) < 14);
+  const j = hit ? hit.j : null;
+  if (j === topHover) return;
+  topHover = j; drawTop();
+  if (j !== null) {
+    const c = O.CAL[j], leg = O.LEGS[Math.floor(j / 3)], joint = O.JOINTS[j % 3];
+    const what = { hip: "swings the leg sideways (servo in the shoulder mount)", femur: "swings the upper leg (servo in the upper leg)", knee: "bends the lower leg (servo in the lower leg)" }[joint];
+    $("#topInfo").innerHTML = `<b>${leg.name} ${joint}</b>, channel ${c[0]}: ${what}. Centre pulse ${c[1]} ticks, direction ${c[2] > 0 ? "+1" : "−1"}, ${c[3]} ticks per degree. Standing pulse ${Math.round(O.angleToTicks(j, O.STAND_ANGLE[j % 3]))}.`;
+  }
+}
+topCv.addEventListener("pointermove", topPick);
+topCv.addEventListener("pointerdown", topPick);
+
+// ---------- animation ----------
+let last = performance.now(), acc = 0, frame = 0;
+const visible = new Set();
+const io = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? visible.add(e.target) : visible.delete(e.target))));
+[heroCv, strideCv, clockCv, pathCv, filterCv].forEach((c) => io.observe(c));
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) {
+    acc += dt;
+    while (acc >= L.UPDATE_S) {
+      acc -= L.UPDATE_S;
+      const msg = fw.update(); if (msg) log("  " + msg, "bad");
+      if (fw.stepping) travel += (4 / 3) * fw.stride.forward * fw.stepRate * L.UPDATE_S;
+      fw.state.legs.forEach((lg, i) => { trails[i].push({ f: lg.foot.forward + travel, u: lg.foot.up }); if (trails[i].length > 150) trails[i].shift(); });
+      strideHistory.push({ t: fw.strideTarget.forward, s: fw.stride.forward }); if (strideHistory.length > 300) strideHistory.shift();
+      stepFilter(L.UPDATE_S);
+    }
+  }
+  if (visible.has(heroCv) || frame === 0) { drawHero(); updateReadout(); if (frame % 3 === 0) updateServos(); }
+  if (visible.has(strideCv)) drawStride();
+  if (visible.has(clockCv)) drawClock();
+  if (visible.has(pathCv)) { drawPath(); if (frame % 10 === 0) updateTravelNote(); }
+  if (visible.has(filterCv) && playing) drawFilter();
+  simFrame(dt);
+  frame++;
+  requestAnimationFrame(tick);
+}
+// start walking, as an example of a command
+send("w 40 0 0");
+updateServos(); updateReadout(); updateTravelNote(); drawPose(); drawIK(); drawPulse();
+requestAnimationFrame(tick);
+})();
+</script>
